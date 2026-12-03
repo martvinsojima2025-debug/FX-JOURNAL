@@ -36,6 +36,13 @@ button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line
 .big{text-align:center;font-size:15px;color:var(--mut)}.big b{display:block;font-size:34px;color:var(--acc)}
 .err{color:var(--dn);font-size:14px;text-align:center}
 .empty{text-align:center;color:var(--mut);font-size:14px;padding:22px 0}
+.grp{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:16px 0 2px;font-weight:700}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;color:var(--text);margin:0}
+.chk input{width:22px;height:22px;margin:1px 0 0;padding:0;accent-color:var(--acc);flex:none}
+.chk b{display:block}.chk span{color:var(--mut);font-size:12px;font-weight:400}
+.sc{display:flex;gap:6px;flex-wrap:wrap}.sc a{flex:1 0 16%;text-align:center;padding:11px 0;border:1px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer}
+.sc a.on{background:var(--acc);border-color:var(--acc);color:var(--bg)}
+button:disabled{opacity:.45;cursor:not-allowed}
 .hide{display:none}
 svg{width:100%;height:auto;display:block}
 </style>
@@ -76,6 +83,13 @@ svg{width:100%;height:auto;display:block}
 
   <!-- JOURNAL -->
   <section id="v-jour" class="hide">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Pre-trade routine</h2><b id="rtCount" style="font-size:14px"></b></div>
+      <div class="bar" style="margin:8px 0 0"><i id="rtBar"></i></div>
+      <div id="rtList"></div>
+      <label>Setup score (1-10)</label><div class="sc" id="rtScore"></div>
+      <label class="chk" style="border:0;margin-top:8px;align-items:center"><input type="checkbox" id="rtStrict" checked><span>Strict mode: lock Save until the routine is complete</span></label>
+    </div>
     <div class="card"><h2>Log a trade</h2>
       <div class="row"><div><label>Date</label><input id="jDate" type="date"></div>
       <div><label>Pair</label><select id="jPair"></select></div></div>
@@ -86,7 +100,7 @@ svg{width:100%;height:auto;display:block}
       <label>Profit / loss ($) <span style="font-weight:400">auto-filled, editable</span></label><input id="jPnl" type="number" inputmode="decimal" step="any">
       <label>Notes</label><textarea id="jNote" rows="2" placeholder="Setup, emotions, mistakes, lessons"></textarea>
       <div id="jErr" class="err"></div>
-      <button onclick="addTrade()">Save trade</button>
+      <button id="saveBtn" onclick="addTrade()">Save trade</button>
     </div>
     <div class="card"><h2>Trade history</h2><div id="list"></div></div>
   </section>
@@ -100,7 +114,7 @@ svg{width:100%;height:auto;display:block}
       <div><label>Direction</label><select id="cDir"><option value="buy">Buy</option><option value="sell">Sell</option></select></div></div>
       <div class="row"><div><label>Entry</label><input id="cEntry" type="number" inputmode="decimal" step="any"></div>
       <div><label>Stop loss</label><input id="cSl" type="number" inputmode="decimal" step="any"></div></div>
-      <label>Reward : Risk</label><input id="cRr" type="number" inputmode="decimal" value="2">
+      <label>Reward : Risk</label><input id="cRr" type="number" inputmode="decimal" value="3">
     </div>
     <div class="card" id="cOut"></div>
   </section>
@@ -153,10 +167,13 @@ function render(){
    ['Avg win',w.length?money(gw/w.length):'–'],['Avg loss',l.length?money(-gl/l.length):'–'],
    ['Profit factor',gl?(gw/gl).toFixed(2):(gw?'∞':'–')],['Max drawdown',dd?money(-dd)+' ('+ddp.toFixed(1)+'%)':'–'],
    ['Best trade',T.length?sgn(Math.max(...pnls)):'–'],['Worst trade',T.length?sgn(Math.min(...pnls)):'–']];
+  const RR=T.filter(x=>x.rt!=null),F=RR.filter(x=>x.rt>=RT_N),PP=RR.filter(x=>x.rt<RT_N);
+  const sm=a=>a.length?(a.filter(x=>x.pnl>0).length/a.length*100).toFixed(0)+'% win · '+sgn(a.reduce((s,x)=>s+x.pnl,0)):'–';
+  st.push(['Full routine ('+F.length+')',sm(F)],['Skipped steps ('+PP.length+')',sm(PP)]);
   $('stats').innerHTML=st.map(s=>'<div class="stat"><span>'+s[0]+'</span><b>'+s[1]+'</b></div>').join('');
-  chart(pts);
+  chart(pts);$('rtStrict').checked=S.strict!==false;updRt();
   const ts=[...T].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  $('list').innerHTML=ts.length?ts.map(x=>'<div class="t"><div><b>'+PAIRS[x.pair].n+'</b> · '+x.dir.toUpperCase()+' '+x.lots+' lot<small>'+x.date+' · '+x.entry+' → '+x.exit+(x.note?'<br>'+esc(x.note):'')+'</small></div><div style="text-align:right"><b class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</b></div><span class="x" onclick="delTrade('+x.id+')">×</span></div>').join(''):'<div class="empty">No trades yet. Log your first trade above.</div>';
+  $('list').innerHTML=ts.length?ts.map(x=>'<div class="t"><div><b>'+PAIRS[x.pair].n+'</b> · '+x.dir.toUpperCase()+' '+x.lots+' lot<small>'+x.date+' · '+x.entry+' → '+x.exit+(x.rt!=null?'<br>Routine '+x.rt+'/'+RT_N+' · Setup '+x.sc+'/10':'')+(x.note?'<br>'+esc(x.note):'')+'</small></div><div style="text-align:right"><b class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</b></div><span class="x" onclick="delTrade('+x.id+')">×</span></div>').join(''):'<div class="empty">No trades yet. Log your first trade above.</div>';
 }
 function chart(p){
   if(p.length<2){$('chart').innerHTML='<div class="empty">Your equity curve appears after your first trade.</div>';return}
@@ -176,12 +193,31 @@ function chart(p){
 function autoPnl(){const f=$('jPnl');if(f.dataset.m)return;
   const v=pnlCalc($('jPair').value,$('jDir').value,+$('jLots').value,+$('jEntry').value,+$('jExit').value);
   f.value=v==null?'':v.toFixed(2)}
+const ROUT=[['Analysis',[['Market Bias','Establish bullish or bearish direction (Daily, H4, H1)'],['Market Structure','Identify HH, HL, LH, LL, BOS and CHOCH/MSS'],['Supply & Demand','Identify valid trading zones and POIs'],['Liquidity','Identify BSL, SSL and liquidity sweep']]],
+['Entry',[['Entry Confirmation','Wait for LTF market shift and confirmation at the POI'],['FVG / Order Block','Identify a valid entry zone'],['Fibonacci / ABCD','Check supporting confluence where applicable']]],
+['Risk',[['News Check','Confirm no high-impact news makes the trade unsuitable'],['Risk Management','Calculate lot size, SL and acceptable account risk'],['Risk-to-Reward','Confirm minimum 1:3 R:R'],['Invalidation','Establish exactly where the trade idea becomes invalid']]]];
+const RT_N=11;let score=0;
+function buildRt(){
+  $('rtList').innerHTML=ROUT.map(g=>'<div class="grp">'+g[0]+'</div>'+g[1].map(x=>'<label class="chk"><input type="checkbox" class="rc" onchange="updRt()"><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></label>').join('')).join('');
+  $('rtScore').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>'<a onclick="setSc('+n+')">'+n+'</a>').join('')}
+function setSc(n){score=n;updRt()}
+function rtCount(){return document.querySelectorAll('.rc:checked').length}
+function rtOk(){return rtCount()===RT_N&&score>0}
+function updRt(){
+  const c=rtCount(),b=$('saveBtn');
+  $('rtCount').textContent=c+' / '+RT_N+(score?' · Score '+score:'');
+  $('rtBar').style.width=c/RT_N*100+'%';
+  document.querySelectorAll('#rtScore a').forEach((a,i)=>a.classList.toggle('on',i+1===score));
+  const lock=$('rtStrict').checked&&!rtOk();
+  b.disabled=lock;b.textContent=lock?'Complete routine to save ('+c+'/'+RT_N+(score?'':', score needed')+')':'Save trade'}
+function resetRt(){document.querySelectorAll('.rc').forEach(c=>c.checked=false);score=0;updRt()}
 function addTrade(){
   const pnl=parseFloat($('jPnl').value),lots=+$('jLots').value,en=+$('jEntry').value,ex=+$('jExit').value;
   if(isNaN(pnl)||!lots||!en||!ex){$('jErr').textContent='Fill in lot size, entry, exit and profit/loss.';return}
+  if($('rtStrict').checked&&!rtOk()){$('jErr').textContent='Finish the pre-trade routine and setup score first.';return}
   $('jErr').textContent='';
-  S.trades.push({id:Date.now(),date:$('jDate').value||today(),pair:$('jPair').value,dir:$('jDir').value,lots,entry:en,exit:ex,pnl:Math.round(pnl*100)/100,note:$('jNote').value.trim()});
-  save();['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';render()}
+  S.trades.push({id:Date.now(),date:$('jDate').value||today(),pair:$('jPair').value,dir:$('jDir').value,lots,entry:en,exit:ex,pnl:Math.round(pnl*100)/100,note:$('jNote').value.trim(),rt:rtCount(),sc:score});
+  save();['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';resetRt();render()}
 function delTrade(id){if(confirm('Delete this trade?')){S.trades=S.trades.filter(x=>x.id!==id);save();render()}}
 function exportCsv(){
   const r=[['date','pair','direction','lots','entry','exit','pnl','note'],...S.trades.map(x=>[x.date,x.pair,x.dir,x.lots,x.entry,x.exit,x.pnl,'"'+x.note.replace(/"/g,'""')+'"'])];
@@ -214,9 +250,8 @@ function show(){
   ['jPair','jDir','jLots','jEntry','jExit'].forEach(i=>$(i).addEventListener('input',autoPnl));
   $('jPnl').addEventListener('input',()=>{$('jPnl').dataset.m=$('jPnl').value?'1':''});
   ['cBal','cRisk','cPair','cDir','cEntry','cSl','cRr'].forEach(i=>$(i).addEventListener('input',calc));
-  load();show();
+  buildRt();$('rtStrict').addEventListener('change',()=>{S.strict=$('rtStrict').checked;save();updRt()});load();show();
 })();
 </script>
 </body>
 </html>
-
