@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FX Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FX Journal">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <style>
 :root{--bg:#f4f5f7;--card:#fff;--text:#16191d;--mut:#6b7280;--line:#dde1e6;--acc:#0f766e;--up:#15803d;--dn:#b91c1c;--soft:#e8f3f2}
 @media(prefers-color-scheme:dark){:root{--bg:#0f1317;--card:#181d23;--text:#eef1f4;--mut:#98a2ae;--line:#2a313a;--acc:#2dd4bf;--up:#4ade80;--dn:#f87171;--soft:#12302d}}
@@ -250,6 +257,7 @@ function show(){
   ['jPair','jDir','jLots','jEntry','jExit'].forEach(i=>$(i).addEventListener('input',autoPnl));
   $('jPnl').addEventListener('input',()=>{$('jPnl').dataset.m=$('jPnl').value?'1':''});
   ['cBal','cRisk','cPair','cDir','cEntry','cSl','cRr'].forEach(i=>$(i).addEventListener('input',calc));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
   buildRt();$('rtStrict').addEventListener('change',()=>{S.strict=$('rtStrict').checked;save();updRt()});load();show();
 })();
 </script>
