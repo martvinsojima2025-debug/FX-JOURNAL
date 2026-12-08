@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Journal</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f766e">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="FX Journal">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{--bg:#f4f5f7;--card:#fff;--text:#16191d;--mut:#6b7280;--line:#dde1e6;--acc:#0f766e;--up:#15803d;--dn:#b91c1c;--on:#fff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1317;--card:#181d23;--text:#eef1f4;--mut:#98a2ae;--line:#2a313a;--acc:#2dd4bf;--up:#4ade80;--dn:#f87171;--on:#06201d}}
+:root[data-theme=dark]{--bg:#0f1317;--card:#181d23;--text:#eef1f4;--mut:#98a2ae;--line:#2a313a;--acc:#2dd4bf;--up:#4ade80;--dn:#f87171;--on:#06201d}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,sans-serif;padding-bottom:76px}
+.wrap{max-width:560px;margin:0 auto;padding:14px}
+h1{font-size:19px;margin:0}h2{font-size:15px;margin:0 0 10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+label{display:block;font-size:12px;color:var(--mut);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;font-size:16px;border:1px solid var(--line);border-radius:9px;background:var(--bg);color:var(--text);font-family:inherit}
+.row{display:flex;gap:10px}.row>div{flex:1;min-width:0}
+button{font:inherit;cursor:pointer;border:0;border-radius:10px;padding:12px 16px;background:var(--acc);color:var(--on);font-weight:600;width:100%;margin-top:14px}
+button.ghost{background:transparent;color:var(--mut);border:1px solid var(--line);width:auto;margin:0;padding:7px 11px;font-size:13px;font-weight:500}
+.hdr{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.hdr .sub{font-size:12px;color:var(--mut)}
+.bar{height:6px;background:var(--line);border-radius:4px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.stat span{font-size:12px;color:var(--mut)}.stat b{display:block;font-size:19px;margin-top:3px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+.nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0)}
+.nav div{display:flex;width:100%;max-width:560px}
+.nav a{flex:1;text-align:center;padding:14px 0;font-size:13px;color:var(--mut);font-weight:600;cursor:pointer}
+.nav a.on{color:var(--acc);box-shadow:inset 0 2px var(--acc)}
+.t{display:flex;justify-content:space-between;align-items:center;padding:11px 0;border-bottom:1px solid var(--line);font-size:14px}
+.t:last-child{border:0}.t small{color:var(--mut);display:block;font-size:12px;margin-top:2px}
+.t .x{color:var(--mut);cursor:pointer;padding:4px 8px;font-size:18px}
+.res{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}.res:last-child{border:0}
+.big{text-align:center;font-size:15px;color:var(--mut)}.big b{display:block;font-size:34px;color:var(--acc)}
+.err{color:var(--dn);font-size:14px;text-align:center}
+.empty{text-align:center;color:var(--mut);font-size:14px;padding:22px 0}
+.grp{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--mut);margin:16px 0 2px;font-weight:700}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer;font-size:14px;color:var(--text);margin:0}
+.chk input{width:22px;height:22px;margin:1px 0 0;padding:0;accent-color:var(--acc);flex:none}
+.chk b{display:block}.chk span{color:var(--mut);font-size:12px;font-weight:400}
+.sc{display:flex;gap:6px;flex-wrap:wrap}.sc a{flex:1 0 16%;text-align:center;padding:11px 0;border:1px solid var(--line);border-radius:8px;font-weight:600;cursor:pointer}
+.sc a.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.th{display:flex;gap:8px;margin-top:6px;flex-wrap:wrap}.th img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:pointer}
+.pt{position:relative}.pt b{position:absolute;top:-6px;right:-6px;background:var(--dn);color:#fff;border-radius:50%;width:20px;height:20px;text-align:center;font-size:13px;line-height:20px;cursor:pointer}
+#zoom{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:50;display:flex;align-items:center;justify-content:center;padding:12px}#zoom.hide{display:none}#zoom img{max-width:100%;max-height:100%;border-radius:8px}
+.lk{flex:1;text-align:center;padding:11px 4px;border:1px solid var(--line);border-radius:9px;color:var(--acc);font-weight:600;font-size:13px;text-decoration:none}
+details{border-bottom:1px solid var(--line);padding:10px 0}details:last-child{border:0}summary{cursor:pointer;font-weight:600;font-size:14px}details p{margin:8px 0 0;font-size:13px;color:var(--mut);line-height:1.5}
+.hide{display:none}
+svg{width:100%;height:auto;display:block}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<!-- SETUP -->
+<div id="setup" class="hide">
+  <div style="margin:26px 0 18px"><h1 style="font-size:26px">FX Journal</h1>
+  <p style="color:var(--mut);margin:6px 0 0">Set your starting balance and journaling period. Track every trade and watch your equity grow.</p></div>
+  <div class="card">
+    <label>Starting balance ($)</label><input id="sBal" type="number" inputmode="decimal" value="100">
+    <div class="row">
+      <div><label>Journal length (days)</label><input id="sDays" type="number" inputmode="numeric" value="30"></div>
+      <div><label>Start date</label><input id="sDate" type="date"></div>
+    </div>
+    <div id="sErr" class="err"></div>
+    <button onclick="startJ()">Start journaling</button>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" class="hide">
+  <div id="upBan" class="card hide" style="border-color:var(--acc)"><b>A new version is available</b><div style="font-size:13px;color:var(--mut)">Your journal data stays safe.</div><button onclick="applyUpdate()">Update now</button></div>
+  <div class="hdr">
+    <div><h1>FX Journal</h1><div class="sub" id="dayTxt"></div></div>
+    <div style="display:flex;gap:6px"><button class="ghost" id="thBtn" onclick="toggleTheme()"></button><button class="ghost" onclick="exportCsv()">Export</button><button class="ghost" onclick="resetJ()">Reset</button></div>
+  </div>
+  <div class="bar" style="margin:-4px 0 14px"><i id="dayBar"></i></div>
+
+  <!-- DASHBOARD -->
+  <section id="v-dash">
+    <div class="card" style="text-align:center"><div style="font-size:12px;color:var(--mut)">Current balance</div>
+      <div id="curBal" style="font-size:32px;font-weight:700;margin:2px 0"></div><div id="curPnl" style="font-size:14px"></div></div>
+    <div class="card"><h2>Equity curve</h2><div id="chart"></div></div>
+    <div class="grid" id="stats"></div>
+  </section>
+
+  <!-- JOURNAL -->
+  <section id="v-jour" class="hide">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Pre-trade routine</h2><b id="rtCount" style="font-size:14px"></b></div>
+      <div class="bar" style="margin:8px 0 0"><i id="rtBar"></i></div>
+      <div id="rtList"></div>
+      <label>Setup score (1-10)</label><div class="sc" id="rtScore"></div>
+      <label class="chk" style="border:0;margin-top:8px;align-items:center"><input type="checkbox" id="rtStrict" checked><span>Strict mode: lock Save until the routine is complete</span></label>
+    </div>
+    <div class="card"><h2>Log a trade</h2>
+      <div class="row"><div><label>Date</label><input id="jDate" type="date"></div>
+      <div><label>Pair</label><select id="jPair"></select></div></div>
+      <div class="row"><div><label>Direction</label><select id="jDir"><option value="buy">Buy</option><option value="sell">Sell</option></select></div>
+      <div><label>Lot size</label><input id="jLots" type="number" inputmode="decimal" step="any"></div></div>
+      <div class="row"><div><label>Entry</label><input id="jEntry" type="number" inputmode="decimal" step="any"></div>
+      <div><label>Exit</label><input id="jExit" type="number" inputmode="decimal" step="any"></div></div>
+      <label>Profit / loss ($) <span style="font-weight:400">auto-filled, editable</span></label><input id="jPnl" type="number" inputmode="decimal" step="any">
+      <label id="jImgLbl">Screenshots (0/3)</label><input id="jImg" type="file" accept="image/*" multiple onchange="addImgs(this)"><div class="th" id="jThumbs"></div>
+      <label>Notes</label><textarea id="jNote" rows="2" placeholder="Setup, emotions, mistakes, lessons"></textarea>
+      <div id="jErr" class="err"></div>
+      <button id="saveBtn" onclick="addTrade()">Save trade</button>
+    </div>
+    <div class="card"><h2>Trade history</h2><div id="list"></div></div>
+  </section>
+
+  <!-- NEWS -->
+  <section id="v-news" class="hide">
+    <div class="card"><h2>Live economic calendars</h2>
+      <div class="row"><a class="lk" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">Forex Factory</a><a class="lk" href="https://www.investing.com/economic-calendar/" target="_blank" rel="noopener">Investing.com</a><a class="lk" href="https://www.myfxbook.com/forex-economic-calendar" target="_blank" rel="noopener">Myfxbook</a></div>
+      <small style="text-align:left">Check these before every trade. Avoid entries around high-impact releases.</small></div>
+    <div class="card"><h2>News impact checker</h2>
+      <div class="row"><div><label>Currency</label><select id="nCcy"></select></div><div><label>Event</label><select id="nEv"></select></div></div>
+      <label>Result vs forecast</label><select id="nRes"><option value="better">Better than forecast (stronger economy / more hawkish)</option><option value="inline">In line with forecast</option><option value="worse">Worse than forecast (weaker economy / more dovish)</option></select>
+      <div id="nOut" style="margin-top:12px;font-size:14px;line-height:1.6"></div></div>
+    <div class="card"><h2>Currency guide</h2><div id="guide"></div></div>
+    <div class="card"><h2>News log</h2>
+      <div class="row"><div><label>Date</label><input id="lDate" type="date"></div><div><label>Currency</label><select id="lCcy"></select></div></div>
+      <div class="row"><div><label>Event</label><input id="lEv" placeholder="e.g. US CPI"></div><div><label>Impact</label><select id="lImp"><option>High</option><option>Medium</option><option>Low</option></select></div></div>
+      <label>How it affected price</label><textarea id="lNote" rows="2" placeholder="Forecast, actual, reaction, lesson"></textarea>
+      <button onclick="addNews()">Save news note</button><div id="nList" style="margin-top:12px"></div></div>
+  </section>
+
+  <!-- CALCULATOR -->
+  <section id="v-calc" class="hide">
+    <div class="card"><h2>Position calculator</h2>
+      <div class="row"><div><label>Balance ($)</label><input id="cBal" type="number" inputmode="decimal"></div>
+      <div><label>Risk (%)</label><input id="cRisk" type="number" inputmode="decimal" value="1"></div></div>
+      <div class="row"><div><label>Pair</label><select id="cPair"></select></div>
+      <div><label>Direction</label><select id="cDir"><option value="buy">Buy</option><option value="sell">Sell</option></select></div></div>
+      <div class="row"><div><label>Entry</label><input id="cEntry" type="number" inputmode="decimal" step="any"></div>
+      <div><label>Stop loss</label><input id="cSl" type="number" inputmode="decimal" step="any"></div></div>
+      <label>Reward : Risk</label><input id="cRr" type="number" inputmode="decimal" value="3">
+    </div>
+    <details class="card" id="fxBox"><summary>Conversion rates for cross pairs</summary><div id="fxIn" class="row" style="flex-wrap:wrap"></div><small style="text-align:left">Used to convert pip value to USD for pairs like GBP/JPY or EUR/AUD. Update them to current prices for accurate lot sizes.</small></details>
+    <div class="card" id="cOut"></div>
+  </section>
+  <div style="text-align:center;font-size:12px;color:var(--mut);margin:6px 0 14px">FX Journal <span id="verTxt"></span> · <a onclick="checkUpdate(true)" style="color:var(--acc);font-weight:600;cursor:pointer">Check for updates</a><div id="upMsg" style="margin-top:4px"></div></div>
+</div>
+</div>
+
+<div id="zoom" class="hide" onclick="this.classList.add('hide')"></div>
+<div class="nav hide" id="nav"><div>
+  <a data-v="dash" class="on">Dashboard</a><a data-v="jour">Journal</a><a data-v="calc">Calculator</a><a data-v="news">News</a>
+</div></div>
+
+<script>
+const LIST='EURUSD GBPUSD USDJPY USDCHF USDCAD AUDUSD NZDUSD EURGBP EURJPY EURCHF EURAUD EURCAD EURNZD GBPJPY GBPCHF GBPAUD GBPCAD GBPNZD AUDJPY AUDCHF AUDCAD AUDNZD NZDJPY NZDCHF NZDCAD CADJPY CADCHF CHFJPY'.split(' ');
+const PAIRS={};LIST.forEach(k=>{const b=k.slice(0,3),q=k.slice(3);PAIRS[k]={n:b+'/'+q,b,q,pip:q==='JPY'?.01:.0001}});
+PAIRS.XAUUSD={n:'XAU/USD (Gold)',b:'XAU',q:'USD',pip:.1,gold:1};
+const FX0={USDJPY:150,USDCHF:.9,USDCAD:1.4,GBPUSD:1.3,AUDUSD:.65,NZDUSD:.6};
+const APP_VERSION='3';
+const $=id=>document.getElementById(id),KEY='fxjournal.v1';
+let S=null;
+const today=()=>new Date().toISOString().slice(0,10);
+const money=n=>(n<0?'-':'')+'$'+Math.abs(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const sgn=n=>(n>0?'+':'')+money(n);
+const cls=n=>n>0?'up':n<0?'dn':'';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function load(){try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){S=null}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function pipVal(pair,price){const p=PAIRS[pair];if(p.gold)return 10;const u=100000*p.pip;if(p.q==='USD')return u;if(p.b==='USD')return u/price;
+  const f=Object.assign({},FX0,S&&S.fx||{});return u*({JPY:1/f.USDJPY,CHF:1/f.USDCHF,CAD:1/f.USDCAD,GBP:f.GBPUSD,AUD:f.AUDUSD,NZD:f.NZDUSD}[p.q]||1)}
+function pnlCalc(pair,dir,lots,en,ex){const p=PAIRS[pair];if(!(lots&&en&&ex))return null;
+  const pips=(ex-en)/p.pip*(dir==='buy'?1:-1);return pips*pipVal(pair,ex)*lots}
+
+function startJ(){
+  const b=+$('sBal').value,d=+$('sDays').value;
+  if(!(b>0)||!(d>0)){$('sErr').textContent='Enter a valid balance and number of days.';return}
+  S={bal0:b,days:Math.round(d),start:$('sDate').value||today(),trades:[]};save();show()}
+function resetJ(){if(confirm('Delete all journal data and start over?')){localStorage.removeItem(KEY);imgClear();S=null;show()}}
+
+function series(){const t=[...S.trades].sort((a,b)=>a.date.localeCompare(b.date)||a.id-b.id);
+  let e=S.bal0;const pts=[e];t.forEach(x=>{e+=x.pnl;pts.push(e)});return pts}
+function dayInfo(){const n=Math.floor((new Date(today())-new Date(S.start))/864e5)+1;
+  return{n:Math.max(1,Math.min(n,S.days)),done:n>S.days,notStarted:n<1}}
+
+function render(){
+  const pts=series(),bal=pts[pts.length-1],net=bal-S.bal0,T=S.trades;
+  const di=dayInfo();
+  $('dayTxt').textContent=di.done?'Journal period complete ('+S.days+' days)':di.notStarted?'Starts '+S.start:'Day '+di.n+' of '+S.days+' · '+(S.days-di.n)+' left';
+  $('dayBar').style.width=(di.done?100:di.n/S.days*100)+'%';
+  $('curBal').textContent=money(bal);
+  $('curPnl').innerHTML='<span class="'+cls(net)+'">'+sgn(net)+' ('+(net/S.bal0*100).toFixed(2)+'%)</span> <span style="color:var(--mut)">since start</span>';
+  const w=T.filter(x=>x.pnl>0),l=T.filter(x=>x.pnl<0);
+  const gw=w.reduce((a,x)=>a+x.pnl,0),gl=Math.abs(l.reduce((a,x)=>a+x.pnl,0));
+  let peak=pts[0],dd=0,ddp=0;pts.forEach(v=>{if(v>peak)peak=v;if(peak-v>dd){dd=peak-v;ddp=dd/peak*100}});
+  const pnls=T.map(x=>x.pnl);
+  const st=[['Trades',T.length],['Win rate',T.length?(w.length/T.length*100).toFixed(0)+'%':'–'],
+   ['Avg win',w.length?money(gw/w.length):'–'],['Avg loss',l.length?money(-gl/l.length):'–'],
+   ['Profit factor',gl?(gw/gl).toFixed(2):(gw?'∞':'–')],['Max drawdown',dd?money(-dd)+' ('+ddp.toFixed(1)+'%)':'–'],
+   ['Best trade',T.length?sgn(Math.max(...pnls)):'–'],['Worst trade',T.length?sgn(Math.min(...pnls)):'–']];
+  const RR=T.filter(x=>x.rt!=null),F=RR.filter(x=>x.rt>=RT_N),PP=RR.filter(x=>x.rt<RT_N);
+  const sm=a=>a.length?(a.filter(x=>x.pnl>0).length/a.length*100).toFixed(0)+'% win · '+sgn(a.reduce((s,x)=>s+x.pnl,0)):'–';
+  st.push(['Full routine ('+F.length+')',sm(F)],['Skipped steps ('+PP.length+')',sm(PP)]);
+  $('stats').innerHTML=st.map(s=>'<div class="stat"><span>'+s[0]+'</span><b>'+s[1]+'</b></div>').join('');
+  chart(pts);renderNews();$('rtStrict').checked=S.strict!==false;updRt();
+  const ts=[...T].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('list').innerHTML=ts.length?ts.map(x=>'<div class="t"><div><b>'+PAIRS[x.pair].n+'</b> · '+x.dir.toUpperCase()+' '+x.lots+' lot<small>'+x.date+' · '+x.entry+' → '+x.exit+(x.rt!=null?'<br>Routine '+x.rt+'/'+RT_N+' · Setup '+x.sc+'/10':'')+(x.note?'<br>'+esc(x.note):'')+'</small>'+(x.img&&x.img.length?'<div class="th">'+x.img.map(i=>'<img data-id="'+i+'" onclick="zoom(this)">').join('')+'</div>':'')+'</div><div style="text-align:right"><b class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</b></div><span class="x" onclick="delTrade('+x.id+')">×</span></div>').join(''):'<div class="empty">No trades yet. Log your first trade above.</div>';loadImgs();
+}
+function chart(p){
+  if(p.length<2){$('chart').innerHTML='<div class="empty">Your equity curve appears after your first trade.</div>';return}
+  const W=560,H=210,pl=8,pr=8,pt=14,pb=22;
+  let mn=Math.min(...p,S.bal0),mx=Math.max(...p,S.bal0);if(mx===mn){mx+=1;mn-=1}
+  const pad=(mx-mn)*.12;mn-=pad;mx+=pad;
+  const X=i=>pl+i*(W-pl-pr)/(p.length-1),Y=v=>pt+(mx-v)*(H-pt-pb)/(mx-mn);
+  const line=p.map((v,i)=>X(i)+','+Y(v)).join(' '),up=p[p.length-1]>=S.bal0;
+  const col=up?'var(--up)':'var(--dn)',by=Y(S.bal0);
+  $('chart').innerHTML='<svg viewBox="0 0 '+W+' '+H+'"><line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+by+'" y2="'+by+'" stroke="var(--mut)" stroke-dasharray="4 4" opacity=".6"/>'+
+   '<polygon points="'+X(0)+','+by+' '+line+' '+X(p.length-1)+','+by+'" fill="'+col+'" opacity=".12"/>'+
+   '<polyline points="'+line+'" fill="none" stroke="'+col+'" stroke-width="2.5" stroke-linejoin="round"/>'+
+   '<circle cx="'+X(p.length-1)+'" cy="'+Y(p[p.length-1])+'" r="4.5" fill="'+col+'"/>'+
+   '<text x="'+pl+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)">Start '+money(S.bal0)+' (dashed)</text>'+
+   '<text x="'+(W-pr)+'" y="'+(H-6)+'" font-size="11" fill="var(--mut)" text-anchor="end">'+(p.length-1)+' trades</text></svg>';
+}
+function autoPnl(){const f=$('jPnl');if(f.dataset.m)return;
+  const v=pnlCalc($('jPair').value,$('jDir').value,+$('jLots').value,+$('jEntry').value,+$('jExit').value);
+  f.value=v==null?'':v.toFixed(2)}
+async function checkUpdate(manual){const m=$('upMsg');if(manual)m.textContent='Checking...';
+  try{const r=await fetch('index.html?v='+Date.now(),{cache:'no-store'});const t=await r.text();const v=(t.match(/APP_VERSION\s*=\s*'([^']+)'/)||[])[1];
+    if(v&&v!==APP_VERSION){$('upBan').classList.remove('hide');if(manual){m.textContent='Updating to v'+v+'...';applyUpdate()}}
+    else if(manual)m.textContent='You have the latest version.'}
+  catch(e){if(manual)m.textContent='Could not check. Are you online?'}}
+async function applyUpdate(){try{const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)));const rg=await navigator.serviceWorker.getRegistrations();await Promise.all(rg.map(x=>x.update()))}catch(e){}location.reload()}
+let DB=null,pend=[];
+function idb(){return DB||(DB=new Promise((ok,no)=>{const r=indexedDB.open('fxj-img',1);r.onupgradeneeded=()=>r.result.createObjectStore('i');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}))}
+async function imgPut(k,v){const db=await idb();return new Promise((ok,no)=>{const t=db.transaction('i','readwrite');t.objectStore('i').put(v,k);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
+async function imgGet(k){try{const db=await idb();return await new Promise(ok=>{const q=db.transaction('i').objectStore('i').get(k);q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}catch(e){return null}}
+async function imgDel(k){try{const db=await idb();db.transaction('i','readwrite').objectStore('i').delete(k)}catch(e){}}
+async function imgClear(){try{const db=await idb();db.transaction('i','readwrite').objectStore('i').clear()}catch(e){}}
+function shrink(f){return new Promise((ok,no)=>{const u=URL.createObjectURL(f),im=new Image();im.onload=()=>{const s=Math.min(1,1000/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c.toDataURL('image/jpeg',.7))};im.onerror=no;im.src=u})}
+async function addImgs(inp){for(const f of [...inp.files].slice(0,3-pend.length)){try{pend.push(await shrink(f))}catch(e){}}inp.value='';rPend()}
+function rPend(){$('jThumbs').innerHTML=pend.map((d,i)=>'<span class="pt"><img src="'+d+'"><b onclick="pend.splice('+i+',1);rPend()">×</b></span>').join('');$('jImgLbl').textContent='Screenshots ('+pend.length+'/3)'}
+function loadImgs(){document.querySelectorAll('#list img[data-id]').forEach(async e=>{const d=await imgGet(e.dataset.id);if(d)e.src=d})}
+function zoom(e){$('zoom').innerHTML='<img src="'+e.src+'">';$('zoom').classList.remove('hide')}
+function isDark(){const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme:dark)').matches}
+function themeBtn(){const b=$('thBtn');if(b)b.textContent=isDark()?'☀ Light':'☾ Dark'}
+function toggleTheme(){const n=isDark()?'light':'dark';document.documentElement.dataset.theme=n;try{localStorage.setItem('fxj.theme',n)}catch(e){}themeBtn()}
+function themeInit(){try{const t=localStorage.getItem('fxj.theme');if(t)document.documentElement.dataset.theme=t}catch(e){}themeBtn()}
+function buildFx(){$('fxIn').innerHTML=Object.keys(FX0).map(k=>'<div style="min-width:30%"><label>'+k.slice(0,3)+'/'+k.slice(3)+'</label><input type="number" inputmode="decimal" step="any" value="'+((S.fx&&S.fx[k])||FX0[k])+'" onchange="S.fx=S.fx||{};S.fx[\''+k+'\']=+this.value;save();calc()"></div>').join('')}
+const CC=['USD','EUR','GBP','JPY','AUD','NZD','CAD','CHF'];
+const EV={rate:['Interest rate decision',1],cpi:['Inflation (CPI)',1],jobs:['Jobs / Employment change',1],unemp:['Unemployment rate (lower is better)',1],gdp:['GDP',1],retail:['Retail sales',1],pmi:['PMI (manufacturing / services)',1]};
+const G={USD:['Fed','Safe haven in stress. Moves on FOMC decisions, CPI, NFP jobs, PCE, retail sales and Treasury yields. Higher yields usually lift USD and push gold down.'],
+EUR:['ECB','Moves on ECB decisions and tone, Eurozone CPI, German data (Ifo, ZEW, PMI) and energy prices. Often trades opposite USD in EUR/USD.'],
+GBP:['BoE','Moves on BoE decisions, UK CPI, wage growth, GDP and gilt yields. Volatile around data, with wide spreads on releases.'],
+JPY:['BoJ','Safe haven that strengthens in risk-off moves. Weakens when rates rise elsewhere because of Japan\'s low rates. Watch BoJ policy, Ministry of Finance intervention warnings and the US-Japan yield gap.'],
+AUD:['RBA','Commodity and China-linked risk currency. Moves on RBA, Australian jobs and CPI, iron ore prices and Chinese data. Rises in risk-on markets.'],
+NZD:['RBNZ','Risk currency tied to dairy prices (GDT auctions), China demand and RBNZ decisions. Tends to follow AUD.'],
+CAD:['BoC','Oil-linked. Moves on BoC, Canadian jobs and CPI, crude oil prices and US data spillover.'],
+CHF:['SNB','Safe haven that strengthens in risk-off moves. Moves on SNB decisions, Swiss CPI and euro-zone conditions.'],
+XAU:['Gold','Moves inversely to USD and real yields. Rises on geopolitical fear, rate-cut hopes and central bank buying.']};
+function impact(){const c=$('nCcy').value,e=EV[$('nEv').value],r=$('nRes').value,d=r==='better'?1:r==='worse'?-1:0,o=$('nOut');
+  if(!d){o.innerHTML='<b>Muted reaction expected.</b> In-line data rarely moves price alone. Watch revisions, the statement tone and the next release.';return}
+  const up=d>0,bs=LIST.filter(k=>k.startsWith(c)).slice(0,4).map(k=>PAIRS[k].n),qs=LIST.filter(k=>k.endsWith(c)).slice(0,4).map(k=>PAIRS[k].n);
+  o.innerHTML='<b class="'+(up?'up':'dn')+'">'+c+' likely '+(up?'strengthens':'weakens')+'</b><br>Tend to '+(up?'rise':'fall')+': '+(bs.join(', ')||'none listed')+'<br>Tend to '+(up?'fall':'rise')+': '+(qs.join(', ')||'none listed')+(c==='USD'?'<br>Gold tends to '+(up?'fall':'rise')+' (inverse to USD).':'')+'<small style="text-align:left">'+e[0]+': first reactions can reverse. Wait for the candle close and avoid entries during the spike.</small>'}
+function initNews(){const o=CC.map(c=>'<option>'+c+'</option>').join('');$('nCcy').innerHTML=o;$('lCcy').innerHTML=o+'<option>XAU</option>';
+  $('nEv').innerHTML=Object.keys(EV).map(k=>'<option value="'+k+'">'+EV[k][0]+'</option>').join('');
+  ['nCcy','nEv','nRes'].forEach(i=>$(i).addEventListener('input',impact));impact();$('lDate').value=today();
+  $('guide').innerHTML=Object.keys(G).map(k=>'<details><summary>'+k+' · '+G[k][0]+'</summary><p>'+G[k][1]+'</p></details>').join('')+'<details><summary>Risk-on vs risk-off</summary><p>Risk-on (optimism): AUD, NZD and CAD tend to rise while JPY and CHF tend to fall. Risk-off (fear): JPY, CHF and USD tend to rise while AUD and NZD tend to fall.</p></details>'}
+function addNews(){const ev=$('lEv').value.trim();if(!ev)return;S.news=S.news||[];S.news.push({id:Date.now(),date:$('lDate').value||today(),ccy:$('lCcy').value,imp:$('lImp').value,ev,note:$('lNote').value.trim()});save();$('lEv').value='';$('lNote').value='';renderNews()}
+function delNews(id){S.news=S.news.filter(x=>x.id!==id);save();renderNews()}
+function renderNews(){const n=(S.news||[]).slice().sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
+  $('nList').innerHTML=n.length?n.map(x=>'<div class="t"><div><b>'+esc(x.ev)+'</b> · '+x.ccy+'<small>'+x.date+' · <span class="'+(x.imp==='High'?'dn':'')+'">'+x.imp+' impact</span>'+(x.note?'<br>'+esc(x.note):'')+'</small></div><span class="x" onclick="delNews('+x.id+')">×</span></div>').join(''):'<div class="empty">No news notes yet.</div>'}
+const ROUT=[['Analysis',[['Market Bias','Establish bullish or bearish direction (Daily, H4, H1)'],['Market Structure','Identify HH, HL, LH, LL, BOS and CHOCH/MSS'],['Supply & Demand','Identify valid trading zones and POIs'],['Liquidity','Identify BSL, SSL and liquidity sweep']]],
+['Entry',[['Entry Confirmation','Wait for LTF market shift and confirmation at the POI'],['FVG / Order Block','Identify a valid entry zone'],['Fibonacci / ABCD','Check supporting confluence where applicable']]],
+['Risk',[['News Check','Confirm no high-impact news makes the trade unsuitable'],['Risk Management','Calculate lot size, SL and acceptable account risk'],['Risk-to-Reward','Confirm minimum 1:3 R:R'],['Invalidation','Establish exactly where the trade idea becomes invalid']]]];
+const RT_N=11;let score=0;
+function buildRt(){
+  $('rtList').innerHTML=ROUT.map(g=>'<div class="grp">'+g[0]+'</div>'+g[1].map(x=>'<label class="chk"><input type="checkbox" class="rc" onchange="updRt()"><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></label>').join('')).join('');
+  $('rtScore').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>'<a onclick="setSc('+n+')">'+n+'</a>').join('')}
+function setSc(n){score=n;updRt()}
+function rtCount(){return document.querySelectorAll('.rc:checked').length}
+function rtOk(){return rtCount()===RT_N&&score>0}
+function updRt(){
+  const c=rtCount(),b=$('saveBtn');
+  $('rtCount').textContent=c+' / '+RT_N+(score?' · Score '+score:'');
+  $('rtBar').style.width=c/RT_N*100+'%';
+  document.querySelectorAll('#rtScore a').forEach((a,i)=>a.classList.toggle('on',i+1===score));
+  const lock=$('rtStrict').checked&&!rtOk();
+  b.disabled=lock;b.textContent=lock?'Complete routine to save ('+c+'/'+RT_N+(score?'':', score needed')+')':'Save trade'}
+function resetRt(){document.querySelectorAll('.rc').forEach(c=>c.checked=false);score=0;updRt()}
+async function addTrade(){
+  const pnl=parseFloat($('jPnl').value),lots=+$('jLots').value,en=+$('jEntry').value,ex=+$('jExit').value;
+  if(isNaN(pnl)||!lots||!en||!ex){$('jErr').textContent='Fill in lot size, entry, exit and profit/loss.';return}
+  if($('rtStrict').checked&&!rtOk()){$('jErr').textContent='Finish the pre-trade routine and setup score first.';return}
+  $('jErr').textContent='';
+  const tid=Date.now(),ids=pend.map((d,i)=>'i'+tid+'_'+i);for(let i=0;i<pend.length;i++)await imgPut(ids[i],pend[i]);
+  S.trades.push({id:tid,img:ids,date:$('jDate').value||today(),pair:$('jPair').value,dir:$('jDir').value,lots,entry:en,exit:ex,pnl:Math.round(pnl*100)/100,note:$('jNote').value.trim(),rt:rtCount(),sc:score});
+  save();['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';resetRt();pend=[];rPend();render()}
+function delTrade(id){if(confirm('Delete this trade?')){const d=S.trades.find(x=>x.id===id);((d&&d.img)||[]).forEach(imgDel);S.trades=S.trades.filter(x=>x.id!==id);save();render()}}
+function exportCsv(){
+  const r=[['date','pair','direction','lots','entry','exit','pnl','note'],...S.trades.map(x=>[x.date,x.pair,x.dir,x.lots,x.entry,x.exit,x.pnl,'"'+x.note.replace(/"/g,'""')+'"'])];
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([r.map(x=>x.join(',')).join('\n')],{type:'text/csv'}));a.download='fx-journal.csv';a.click()}
+
+function calc(){
+  const bal=+$('cBal').value,rk=+$('cRisk').value,rr=+$('cRr').value,e=+$('cEntry').value,s=+$('cSl').value;
+  const pr=$('cPair').value,p=PAIRS[pr],buy=$('cDir').value==='buy',o=$('cOut');
+  if(!(bal&&rk&&rr&&e&&s)){o.innerHTML='<div class="empty">Enter entry and stop loss to see results</div>';return}
+  if(buy?s>=e:s<=e){o.innerHTML='<div class="err">Stop loss must be '+(buy?'below':'above')+' entry for a '+(buy?'buy':'sell')+'</div>';return}
+  const d=Math.abs(e-s),sp=d/p.pip,tp=buy?e+d*rr:e-d*rr,ra=bal*rk/100,pv=pipVal(pr,e),lots=ra/(sp*pv),dec=p.pip===.01?3:p.gold?2:5;
+  const R=(a,b)=>'<div class="res"><span>'+a+'</span><b>'+b+'</b></div>';
+  o.innerHTML='<div class="big">Lot size<b>'+lots.toFixed(2)+'</b></div>'+R('Risk amount',money(ra))+R('Stop loss',sp.toFixed(1)+' pips')+
+   R('Take profit price',tp.toFixed(dec))+R('Take profit',(sp*rr).toFixed(1)+' pips')+R('Potential profit',money(ra*rr))+R('Pip value (1 lot)',money(pv))+
+   (lots<0.01?'<div class="err" style="margin-top:8px">Below 0.01 lot minimum: this trade would risk more than your set %.</div>':'')+
+   '<button onclick="toJournal('+lots.toFixed(2)+','+e+')">Log this trade</button>'}
+function toJournal(l,e){$('jPair').value=$('cPair').value;$('jDir').value=$('cDir').value;$('jLots').value=l;$('jEntry').value=e;$('jPnl').dataset.m='';go('jour')}
+
+function go(v){['dash','jour','calc','news'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==v));
+  document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
+  if(v==='calc'&&S){buildFx();$('cBal').value=series().slice(-1)[0].toFixed(2);calc()}window.scrollTo(0,0)}
+function show(){
+  $('setup').classList.toggle('hide',!!S);$('app').classList.toggle('hide',!S);$('nav').classList.toggle('hide',!S);
+  if(S){render();go('dash')}}
+
+(function init(){
+  const opts=Object.keys(PAIRS).map(k=>'<option value="'+k+'">'+PAIRS[k].n+'</option>').join('');
+  $('jPair').innerHTML=opts;$('cPair').innerHTML=opts;$('sDate').value=today();$('jDate').value=today();
+  document.querySelectorAll('.nav a').forEach(a=>a.onclick=()=>go(a.dataset.v));
+  ['jPair','jDir','jLots','jEntry','jExit'].forEach(i=>$(i).addEventListener('input',autoPnl));
+  $('jPnl').addEventListener('input',()=>{$('jPnl').dataset.m=$('jPnl').value?'1':''});
+  ['cBal','cRisk','cPair','cDir','cEntry','cSl','cRr'].forEach(i=>$(i).addEventListener('input',calc));
+  if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+  themeInit();initNews();$('verTxt').textContent='v'+APP_VERSION;if(navigator.onLine)setTimeout(()=>checkUpdate(false),2500);buildRt();$('rtStrict').addEventListener('change',()=>{S.strict=$('rtStrict').checked;save();updRt()});load();show();
+})();
+</script>
+</body>
+</html>
