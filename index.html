@@ -66,8 +66,13 @@ html[data-fest=on] h1::before{content:'🎄 '}
 #fBan b{font-size:16px}#fBan div{font-size:13px;color:var(--mut);margin-top:4px}
 html[data-fest=on] .stat{border-top:2px solid #c1121f}html[data-fest=on] .stat:nth-child(even){border-top-color:#15803d}
 #snow{position:fixed;inset:0;pointer-events:none;z-index:5;overflow:hidden}
-#snow i{position:absolute;top:-30px;color:#9ec9ff;font-style:normal;animation:fall linear infinite}
+#snow i{text-shadow:0 0 3px rgba(0,0,0,.4);position:absolute;top:-30px;color:#9ec9ff;font-style:normal;animation:fall linear infinite}
 @keyframes fall{to{transform:translateY(108vh) translateX(40px) rotate(300deg)}}
+#insNav a.on{background:var(--acc);border-color:var(--acc);color:var(--on)}
+details.card{border:1px solid var(--line);padding:14px}details.card summary{font-size:15px}
+.nav div{overflow-x:auto}.nav a{flex:1 0 auto;padding:14px 13px;white-space:nowrap}
+.hero{width:100%;border-radius:12px;margin:8px 0;display:block}
+.nb{display:inline-block;min-width:20px;height:20px;line-height:20px;text-align:center;border-radius:10px;font-size:11px;margin-right:8px;background:var(--line);color:var(--mut)}.nb.on{background:#2563eb;color:#fff}
 .hide{display:none}
 svg{width:100%;height:auto;display:block}
 </style>
@@ -111,6 +116,7 @@ svg{width:100%;height:auto;display:block}
 
   <!-- JOURNAL -->
   <section id="v-jour" class="hide">
+    <div class="card hide" id="openBox"><h2>Open trades (not completed)</h2><div id="openList"></div></div>
     <div class="card">
       <div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Pre-trade routine</h2><b id="rtCount" style="font-size:14px"></b></div>
       <div class="bar" style="margin:8px 0 0"><i id="rtBar"></i></div>
@@ -126,10 +132,14 @@ svg{width:100%;height:auto;display:block}
       <div class="row"><div><label>Entry</label><input id="jEntry" type="number" inputmode="decimal" step="any"></div>
       <div><label>Exit</label><input id="jExit" type="number" inputmode="decimal" step="any"></div></div>
       <label>Profit / loss ($) <span style="font-weight:400">auto-filled, editable</span></label><input id="jPnl" type="number" inputmode="decimal" step="any">
+      <div class="row"><div><label>Session</label><select id="jSes"></select></div><div><label>Emotion before</label><select id="jEmo"></select></div></div>
+      <div class="row"><div><label>Confidence (1-5)</label><select id="jConf"></select></div><div><label>Strategy</label><select id="jStr"></select></div></div>
+      <label>Entry model</label><select id="jMod"></select>
       <label id="jImgLbl">Screenshots (0/3)</label><input id="jImg" type="file" accept="image/*" multiple onchange="addImgs(this)"><div class="th" id="jThumbs"></div>
       <label>Notes</label><textarea id="jNote" rows="2" placeholder="Setup, emotions, mistakes, lessons"></textarea>
       <div id="jErr" class="err"></div>
       <button id="saveBtn" onclick="addTrade()">Save trade</button>
+      <button class="ghost" style="width:100%;margin-top:8px;padding:12px" onclick="saveOpen()">Save as open trade (not completed yet)</button>
     </div>
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Post-trade review</h2><b id="poCount" style="font-size:14px"></b></div>
       <div id="poEmpty" class="empty">No trades waiting for review. Save a trade above to start its review.</div>
@@ -138,6 +148,7 @@ svg{width:100%;height:auto;display:block}
         <div class="bar" style="margin:12px 0 0"><i id="poBar"></i></div>
         <div id="poList"></div>
         <div class="row"><div><label>Risk taken ($)</label><input id="poRisk" type="number" inputmode="decimal" step="any" placeholder="For actual R"></div><div><label>Result</label><div id="poRes" style="padding:11px 0;font-weight:600;font-size:14px"></div></div></div>
+        <label>Emotion after the trade</label><select id="poEmo"></select>
         <label>Mistakes (tap any that apply)</label><div class="chips" id="poMis"></div>
         <label>Key lesson</label><textarea id="poLes" rows="2" placeholder="One key lesson from this trade"></textarea>
         <div id="poErr" class="err"></div>
@@ -146,6 +157,8 @@ svg{width:100%;height:auto;display:block}
     <div class="card"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px"><h2 style="margin:0">Trade history</h2><button class="ghost" onclick="$('impFile').click()">Import MT5 trades</button><input id="impFile" type="file" accept=".json,application/json" class="hide" onchange="importTrades(this)"></div><div id="list"></div></div>
   </section>
 
+  <section id="v-smc" class="hide"><div class="card"><h2>SMC concepts</h2><div style="font-size:13px;color:var(--mut);line-height:1.5;margin-bottom:8px">16 categories, every concept explained, each with an example chart drawn for you. Tap a category to open it, and use the link inside to find the same idea on a live chart.</div><input id="smcQ" placeholder="Search a concept, e.g. FVG, CHOCH, OTE" oninput="smcFind()"></div><div id="smcList"></div></section>
+  <section id="v-ins" class="hide"><div class="chips" id="insNav" style="margin-bottom:12px"></div><div id="insBody"></div></section>
   <!-- NEWS -->
   <section id="v-news" class="hide">
     <div class="card"><h2>Live economic calendars</h2>
@@ -184,7 +197,7 @@ svg{width:100%;height:auto;display:block}
 <div id="snow"></div>
 <div id="zoom" class="hide" onclick="this.classList.add('hide')"></div>
 <div class="nav hide" id="nav"><div>
-  <a data-v="dash" class="on">Dashboard</a><a data-v="jour">Journal</a><a data-v="calc">Calculator</a><a data-v="news">News</a>
+  <a data-v="dash" class="on">Dashboard</a><a data-v="jour">Journal</a><a data-v="calc">Calculator</a><a data-v="news">News</a><a data-v="ins">Insights</a><a data-v="smc">SMC</a>
 </div></div>
 
 <script>
@@ -192,7 +205,7 @@ const LIST='EURUSD GBPUSD USDJPY USDCHF USDCAD AUDUSD NZDUSD EURGBP EURJPY EURCH
 const PAIRS={};LIST.forEach(k=>{const b=k.slice(0,3),q=k.slice(3);PAIRS[k]={n:b+'/'+q,b,q,pip:q==='JPY'?.01:.0001}});
 PAIRS.XAUUSD={n:'XAU/USD (Gold)',b:'XAU',q:'USD',pip:.1,gold:1};
 const FX0={USDJPY:150,USDCHF:.9,USDCAD:1.4,GBPUSD:1.3,AUDUSD:.65,NZDUSD:.6};
-const APP_VERSION='3.4';
+const APP_VERSION='4.2';
 const $=id=>document.getElementById(id),KEY='fxjournal.v1';
 let S=null;
 const today=()=>new Date().toISOString().slice(0,10);
@@ -239,9 +252,9 @@ function render(){
   const rs=T.filter(x=>x.r!=null),mc={};T.forEach(x=>(x.mis||[]).forEach(m=>mc[m]=(mc[m]||0)+1));const tm=Object.entries(mc).sort((a,b)=>b[1]-a[1])[0];
   st.push(['Avg R (reviewed)',rs.length?(rs.reduce((a,x)=>a+x.r,0)/rs.length).toFixed(2)+'R':'–'],['Top mistake',tm?tm[0]+' ('+tm[1]+')':'–'],['Reviews done',T.filter(x=>x.rv&&!x.imp).length+' / '+T.filter(x=>!x.imp).length]);
   $('stats').innerHTML=st.map(s=>'<div class="stat"><span>'+s[0]+'</span><b>'+s[1]+'</b></div>').join('');
-  chart(pts);renderNews();renderPo();$('rtStrict').checked=S.strict!==false;updRt();
+  chart(pts);renderNews();renderPo();fillStr();renderOpen();$('rtStrict').checked=S.strict!==false;updRt();
   const ts=[...T].sort((a,b)=>b.date.localeCompare(a.date)||b.id-a.id);
-  $('list').innerHTML=ts.length?ts.map(x=>'<div class="t"><div><b>'+PAIRS[x.pair].n+'</b> · '+x.dir.toUpperCase()+' '+x.lots+' lot<small>'+x.date+' · '+x.entry+' → '+x.exit+(x.pips!=null?' · '+x.pips+' pips':'')+(x.rt!=null?'<br>Routine '+x.rt+'/'+RT_N+' · Setup '+x.sc+'/10':'')+(x.note?'<br>'+esc(x.note):'')+(x.imp?'':x.rv?'<br>Review '+x.po+'/11'+(x.r!=null?' · '+x.r+'R':'')+(x.mis&&x.mis.length?' · '+esc(x.mis.join(', ')):'')+(x.les?'<br>Lesson: '+esc(x.les):''):'<br><span class="dn">Review pending</span>')+'</small>'+(x.img&&x.img.length?'<div class="th">'+x.img.map(i=>'<img data-id="'+i+'" onclick="zoom(this)">').join('')+'</div>':'')+'</div><div style="text-align:right"><b class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</b></div><span class="x" onclick="delTrade('+x.id+')">×</span></div>').join(''):'<div class="empty">No trades yet. Log your first trade above.</div>';loadImgs();
+  $('list').innerHTML=ts.length?ts.map(x=>'<div class="t"><div><b>'+PAIRS[x.pair].n+'</b> · '+x.dir.toUpperCase()+' '+x.lots+' lot<small>'+x.date+(x.ses?' · '+SESN[x.ses]:'')+' · '+x.entry+' → '+x.exit+(x.pips!=null?' · '+x.pips+' pips':'')+(x.rt!=null?'<br>Routine '+x.rt+'/'+RT_N+' · Setup '+x.sc+'/10':'')+(x.note?'<br>'+esc(x.note):'')+(x.imp?'':x.rv?'<br>Review '+x.po+'/11'+(x.r!=null?' · '+x.r+'R':'')+(x.mis&&x.mis.length?' · '+esc(x.mis.join(', ')):'')+(x.les?'<br>Lesson: '+esc(x.les):''):'<br><span class="dn">Review pending</span>')+'</small>'+(x.img&&x.img.length?'<div class="th">'+x.img.map(i=>'<img data-id="'+i+'" onclick="zoom(this)">').join('')+'</div>':'')+'</div><div style="text-align:right"><b class="'+cls(x.pnl)+'">'+sgn(x.pnl)+'</b></div><span class="x" onclick="delTrade('+x.id+')">×</span></div>').join(''):'<div class="empty">No trades yet. Log your first trade above.</div>';loadImgs();
 }
 function chart(p){
   if(p.length<2){$('chart').innerHTML='<div class="empty">Your equity curve appears after your first trade.</div>';return}
@@ -323,18 +336,393 @@ async function importTrades(inp){
 function inSeason(){const d=new Date(),m=d.getMonth();return m===11||(m===0&&d.getDate()<=6)}
 function festOn(){let v=null;try{v=localStorage.getItem('fxj.fest')}catch(e){}return v==='on'||(v!=='off'&&inSeason())}
 function snow(on){const s=$('snow');s.innerHTML='';if(!on||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
-  for(let i=0;i<26;i++){const e=document.createElement('i');e.textContent='❄';e.style.cssText='left:'+Math.random()*100+'%;font-size:'+(10+Math.random()*14)+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+Math.random()*12+'s;opacity:'+(.35+Math.random()*.45);s.appendChild(e)}}
+  for(let i=0;i<26;i++){const e=document.createElement('i');e.textContent=['❄','❅','❆'][i%3];e.style.cssText='left:'+Math.random()*100+'%;font-size:'+(10+Math.random()*14)+'px;animation-duration:'+(8+Math.random()*10)+'s;animation-delay:-'+Math.random()*12+'s;opacity:'+(.35+Math.random()*.45);e.style.color=['#ff5a5f','#3ddc84','#ffd84d','#5aa9ff','#ffffff','#ff9ad5'][i%6];s.appendChild(e)}}
 function festBan(){const n=new Date(),m=n.getMonth(),d=n.getDate(),T=['Santa checks his list twice. Check your routine twice too.','Even Santa plans his route. Plan your trade before you enter.','Do not chase trades. Good things come to those who wait for the setup.','The best gift is an account that is still alive in January.','Holiday markets are thin, with wide spreads and fake moves. Trade smaller or sit out.','Fewer trades, better trades. Protect your capital this season.'];
   let t;if(m===11){const x=25-d;t=x>0?'🎄 '+x+' day'+(x>1?'s':'')+' to Christmas':x===0?'🎅 Merry Christmas!':'✨ Happy New Year in '+(32-d)+' day'+(32-d>1?'s':'')}else t='✨ Happy New Year! New year, new trading goals.';
   $('fBan').innerHTML='<b>'+t+'</b><div>'+T[(d+m)%T.length]+'</div>'}
 function festApply(){const on=festOn();document.documentElement.dataset.fest=on?'on':'off';$('festTxt').textContent=on?'On':'Off';snow(on);if(on)festBan()}
 function toggleFest(){try{localStorage.setItem('fxj.fest',festOn()?'off':'on')}catch(e){}festApply()}
+const SESN={Asian:'Asian',London:'London','New York':'New York',Overlap:'London-NY overlap'};
+const EMO=['Calm','Confident','Fear','Greed','FOMO','Revenge','Frustrated','Bored'],EMA=['Calm','Satisfied','Relieved','Disappointed','Angry','Anxious','Overconfident'],MOD=['Order Block','FVG','BOS retest','CHoCH/MSS','Liquidity sweep','Fib/ABCD','Other'];
+let insT='ses';
+function opt(a,e){return(e?'<option value="">'+e+'</option>':'')+a.map(x=>'<option>'+x+'</option>').join('')}
+function initIns(){$('jEmo').innerHTML=opt(EMO);$('jMod').innerHTML=opt(MOD);$('poEmo').innerHTML=opt(EMA,'Select');$('jConf').innerHTML=opt([1,2,3,4,5]);$('jConf').value=3;
+  $('jSes').innerHTML=Object.keys(SESN).map(k=>'<option value="'+k+'">'+SESN[k]+'</option>').join('');const u=new Date().getUTCHours();$('jSes').value=u>=12&&u<16?'Overlap':u>=16&&u<21?'New York':u>=7&&u<12?'London':'Asian'}
+function fillStr(){const c=$('jStr').value;$('jStr').innerHTML=opt((S.strats||[]).map(s=>s.name),'(none)');if(c)$('jStr').value=c}
+const agg=(T,f)=>{const m={};T.forEach(x=>{const k=f(x);if(!k)return;const a=m[k]=m[k]||{k,n:0,w:0,net:0};a.n++;if(x.pnl>0)a.w++;a.net+=x.pnl});return Object.values(m).sort((a,b)=>b.net-a.net)};
+const wr=a=>a.n?Math.round(a.w/a.n*100):0;
+const sub=t=>'<div style="font-size:12px;color:var(--mut)">'+t+'</div>';
+function rows(L,tag){if(!L.length)return'<div class="empty">Not enough data yet.</div>';
+  return L.map((a,i)=>'<div class="res"><span><b>'+esc(a.k)+'</b>'+(tag&&L.length>1&&i===0?' <span class="up">Best</span>':tag&&L.length>1&&i===L.length-1?' <span class="dn">Worst</span>':'')+sub(a.n+' trade'+(a.n>1?'s':''))+'</span><span style="text-align:right"><b>'+wr(a)+'% win</b><div class="'+cls(a.net)+'" style="font-size:12px">'+sgn(a.net)+'</div></span></div>').join('')}
+const C=(t,b)=>'<div class="card"><h2>'+t+'</h2>'+b+'</div>';
+const WL=a=>a.length?Math.round(a.filter(x=>x.pnl>0).length/a.length*100)+'% win, '+sgn(a.reduce((s,x)=>s+x.pnl,0)):'none';
+const RS=(a,b)=>'<div class="res"><span>'+a+'</span><b>'+b+'</b></div>';
+function renderIns(){const T=S.trades;
+  $('insNav').innerHTML=[['ses','Sessions'],['psy','Psychology'],['lab','Strategy Lab']].map(x=>'<a data-t="'+x[0]+'" class="'+(insT===x[0]?'on':'')+'" onclick="insT=this.dataset.t;renderIns()">'+x[1]+'</a>').join('');
+  $('insBody').innerHTML=insT==='ses'?pSes(T):insT==='psy'?pPsy(T):pLab(T)}
+function pSes(T){const L=T.filter(x=>x.ses);if(!L.length)return C('Session performance','<div class="empty">Log trades with a session selected to see this. Imported MT5 trades have no session.</div>');
+  const R=agg(L,x=>SESN[x.ses]),ov=L.filter(x=>x.ses==='Overlap'),ot=L.filter(x=>x.ses!=='Overlap');
+  return C('Win rate and profit by session',rows(R,1))+C('London-NY overlap analysis',RS('Overlap trades ('+ov.length+')',WL(ov))+RS('All other sessions ('+ot.length+')',WL(ot)))
+   +C('Best and worst sessions',R.length>1?RS('Best','<span class="up">'+R[0].k+' '+sgn(R[0].net)+'</span>')+RS('Worst','<span class="dn">'+R[R.length-1].k+' '+sgn(R[R.length-1].net)+'</span>'):'<div class="empty">Trade in more than one session to compare.</div>')}
+function pPsy(T){const R=T.filter(x=>x.rt!=null),isR=x=>x.rev||x.emo==='Revenge',rv=T.filter(isR),rn=T.filter(x=>!isR(x));
+  const ds=R.length?Math.round(R.reduce((s,x)=>s+x.rt/11*60+((x.mis||[]).length?0:25)+(isR(x)?0:15),0)/R.length):null;
+  const top=(a,k)=>{const m={};a.forEach(x=>{if(x[k])m[x[k]]=(m[x[k]]||0)+1});const e=Object.entries(m).sort((p,q)=>q[1]-p[1])[0];return e?e[0]+' ('+e[1]+')':'-'};
+  const mis=agg(T.flatMap(x=>(x.mis||[]).map(m=>({pnl:x.pnl,m}))),x=>x.m);
+  return C('Discipline score',ds==null?'<div class="empty">Appears once you log trades with the pre-trade routine.</div>':'<div style="text-align:center;font-size:34px;font-weight:700;color:var(--acc)">'+ds+' / 100</div>'+sub('Routine completed, no rule breaks and no revenge trades')) 
+   +C('Emotion before the trade',rows(agg(T,x=>x.emo))+RS('Fear / Greed / FOMO',['Fear','Greed','FOMO'].map(e=>e+' '+T.filter(x=>x.emo===e).length).join(' · ')))
+   +C('Emotion after the trade',rows(agg(T,x=>x.emoA)))+C('Confidence level',rows(agg(T,x=>x.conf?'Confidence '+x.conf:'')))
+   +C('Revenge trading detection',RS('Flagged trades ('+rv.length+')',WL(rv))+RS('Other trades ('+rn.length+')',WL(rn))+sub('Flagged when you pick Revenge, or take a bigger lot right after a same-day loss.'))
+   +C('Rule-breaking analysis',rows(mis))
+   +C('Patterns in wins and losses',RS('Most common emotion in wins',top(T.filter(x=>x.pnl>0),'emo'))+RS('Most common emotion in losses',top(T.filter(x=>x.pnl<0),'emo')))}
+function addStr(){const n=$('stN').value.trim();if(!n)return;S.strats=S.strats||[];
+  const o={name:n,ew:+$('stW').value||0,er:+$('stR').value||0,bt:+$('stBT').value||0,bw:+$('stBW').value||0},i=S.strats.findIndex(s=>s.name===n);
+  if(i>=0)S.strats[i]=o;else S.strats.push(o);save();fillStr();renderIns()}
+function delStr(i){S.strats.splice(i,1);save();fillStr();renderIns()}
+function pLab(T){const S2=S.strats||[],names=[...new Set([...S2.map(s=>s.name),...T.map(x=>x.strat).filter(Boolean)])];
+  const R=names.map(n=>{const L=T.filter(x=>x.strat===n),s=S2.find(q=>q.name===n)||{},w=L.filter(x=>x.pnl>0).length;
+    return{n,L:L.length,net:L.reduce((a,x)=>a+x.pnl,0),ex:s.bt>0?s.bw/s.bt*100:s.ew,er:s.er,live:L.length?w/L.length*100:null}}).sort((a,b)=>b.net-a.net);
+  const cmp=R.length?R.map((r,i)=>'<div class="res"><span><b>'+esc(r.n)+'</b>'+(i===0&&r.L?' <span class="up">Most profitable</span>':'')+sub(r.L+' live trades · expected '+(r.ex?Math.round(r.ex)+'% win':'not set')+(r.er?' · RR '+r.er:''))+'</span><span style="text-align:right"><b>'+(r.live==null?'-':Math.round(r.live)+'% win')+'</b><div class="'+cls(r.net)+'" style="font-size:12px">'+sgn(r.net)+(r.live!=null&&r.ex?' · '+(r.live>=r.ex?'above':'below')+' plan':'')+'</div></span></div>').join(''):'<div class="empty">Add a strategy below, then pick it when you log trades.</div>';
+  const form='<div class="row"><div><label>Strategy name</label><input id="stN" placeholder="e.g. Chokmah OB"></div><div><label>Expected win %</label><input id="stW" type="number" inputmode="decimal"></div></div><div class="row"><div><label>Expected RR</label><input id="stR" type="number" inputmode="decimal"></div><div><label>Backtest trades</label><input id="stBT" type="number" inputmode="numeric"></div><div><label>Backtest wins</label><input id="stBW" type="number" inputmode="numeric"></div></div><button onclick="addStr()">Save strategy</button>'
+    +S2.map((s,i)=>'<div class="t"><div>'+esc(s.name)+(s.bt?sub('Backtest: '+Math.round(s.bw/s.bt*100)+'% win over '+s.bt+' trades'):'')+'</div><span class="x" onclick="delStr('+i+')">×</span></div>').join('');
+  const g=x=>x.sc?(x.sc>=8?'Score 8-10':x.sc>=5?'Score 5-7':'Score 1-4'):'';
+  return C('Strategy comparison: live vs expected',cmp)+C('Add or update a strategy',form+sub('Enter results from your own backtests. Saving the same name updates it.'))+C('Entry models',rows(agg(T,x=>x.model),1))+C('Setup score performance',rows(agg(T,g)))}
+const JF=['jDate','jPair','jDir','jLots','jEntry','jExit','jPnl','jNote','jSes','jEmo','jConf','jStr','jMod'];
+function snap(){return{f:JF.map(i=>$(i).value),c:[...document.querySelectorAll('.rc')].map(c=>c.checked),sc:score}}
+function fillSnap(o){JF.forEach((i,k)=>{if(o.f[k]!=null)$(i).value=o.f[k]});document.querySelectorAll('.rc').forEach((c,k)=>c.checked=!!(o.c&&o.c[k]));score=o.sc||0;$('jPnl').dataset.m=$('jPnl').value?'1':'';updRt()}
+function dirty(){return['jLots','jEntry','jExit','jPnl','jNote'].some(i=>$(i).value)||rtCount()>0}
+let dT;function autoSave(){clearTimeout(dT);dT=setTimeout(()=>{if(!S)return;S.draft=dirty()?snap():null;save()},400)}
+function saveOpen(){if(!$('jLots').value&&!$('jEntry').value){$('jErr').textContent='Enter at least the lot size or entry price to save an open trade.';return}
+  $('jErr').textContent='';S.open=S.open||[];S.open.push(Object.assign({id:Date.now(),at:today()},snap()));S.draft=null;save();
+  ['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';resetRt();renderOpen()}
+function renderOpen(){const L=S.open||[];$('openBox').classList.toggle('hide',!L.length);
+  $('openList').innerHTML=L.map(o=>'<div class="t"><div><b>'+PAIRS[o.f[1]].n+'</b> · '+o.f[2].toUpperCase()+' '+(o.f[3]||'?')+' lot<small>Entry '+(o.f[4]||'?')+' · saved '+o.at+'</small></div><button class="ghost" onclick="contOpen('+o.id+')">Continue</button><span class="x" onclick="delOpen('+o.id+')">×</span></div>').join('')}
+function contOpen(id){const o=S.open.find(x=>x.id===id);if(!o)return;if(dirty()&&!confirm('Replace what is in the form now?'))return;
+  fillSnap(o);S.open=S.open.filter(x=>x.id!==id);save();renderOpen();autoSave();window.scrollTo(0,400)}
+function delOpen(id){if(confirm('Delete this open trade?')){S.open=S.open.filter(x=>x.id!==id);save();renderOpen()}}
+const SMC=[
+{t:'Market Structure',s:'EURUSD',o:'Market structure is the pattern of swing highs and lows that shows who controls price. Read it first on every chart: buy in bullish structure, sell in bearish structure.',
+g:{c:[22,30,34,26,40,52,46,42,58,72,66,56,62,66,54,44,50,54,44,34],z:[[10,14,55,68,'#f5c542','Range']],b:[[5,52,1,'u','HH'],[9,72,1,'u','HH'],[3,26,2,'d','HL'],[7,42,2,'d','HL'],[13,66,3,'u','LH'],[17,54,3,'u','LH'],[15,44,4,'d','LL'],[19,34,4,'d','LL'],[2,34,5,'u'],[11,56,6,'d'],[13,66,11,'u'],[7,42,12,'d'],[19,34,14,'d'],[9,72,19,'u'],[15,44,20,'d'],[12,68,16,'u'],[12,55,15,'d'],[9,72,9,'u'],[12.5,66,10,'u'],[4,40,17,'u'],[17,54,18,'u']]},
+k:`Higher High (HH)|A swing high above the previous swing high. Bullish.
+Higher Low (HL)|A pullback low above the previous low. Buyers are defending.
+Lower High (LH)|A swing high below the previous high. Bearish.
+Lower Low (LL)|A swing low below the previous low. Sellers are in control.
+Swing High|A candle high with a lower high on each side.
+Swing Low|A candle low with a higher low on each side.
+Internal Structure|Smaller swings that form inside a larger swing range.
+External Structure|The larger swings that define the main range.
+Major Structure|Highs and lows on higher timeframes. They carry more weight.
+Minor Structure|Short-term swings on lower timeframes, used for entries.
+Protected High|The high that caused a break lower. Breaking it flips bias bullish.
+Protected Low|The low that caused a break higher. Breaking it flips bias bearish.
+Weak High|A high that did not break structure. Price often returns to take it.
+Weak Low|A low that did not break structure. Price often returns to take it.
+Market Range|Price moving sideways between a clear high and low.
+Consolidation|Tight sideways price action before the next move.
+Bullish Structure|A series of HH and HL. Look for buys.
+Bearish Structure|A series of LH and LL. Look for sells.
+Structural High|A swing high that defines the structure. Breaking it matters.
+Structural Low|A swing low that defines the structure. Breaking it matters.`},
+{t:'Market Structure Shifts & Breaks',s:'GBPUSD',o:'Shifts and breaks tell you whether the trend continues (BOS) or may be changing (CHOCH, MSS). Wait for a close, not just a wick.',
+g:{c:[20,32,44,36,50,62,52,60,72,58,44,32,24,36,48,42,56,70],l:[[62,5,17,'BOS level','#60a5fa']],b:[[8,72,1,'u','BOS'],[5,62,7,'u'],[11,40,2,'d','CHOCH'],[11,40,10,'d'],[12,26,3,'d','MSS'],[12,26,12,'d'],[12,24,8,'d'],[14,48,9,'u'],[16,56,11,'u'],[17,70,13,'u'],[6,56,5,'d'],[8,72,6,'u'],[9,58,14,'d'],[13,34,15,'d'],[16,56,16,'u']]},
+k:`Break of Structure (BOS)|Price closes beyond a swing in the trend direction. The trend continues.
+Change of Character (CHOCH)|The first break against the trend. An early warning of reversal.
+Market Structure Shift (MSS)|A break with displacement that confirms the trend has changed.
+Change in State of Delivery (CISD)|Price flips from delivering one way to the other, for example closing above a run of down candles.
+Internal BOS|A break of a small swing inside the range. Used for entries.
+External BOS|A break of the main range high or low. Confirms the bigger trend.
+Bullish BOS|A close above a prior swing high.
+Bearish BOS|A close below a prior swing low.
+Bullish CHOCH|In a downtrend, price breaks above the last lower high.
+Bearish CHOCH|In an uptrend, price breaks below the last higher low.
+Bullish MSS|A strong move above a lower high, often after sweeping lows.
+Bearish MSS|A strong move below a higher low, often after sweeping highs.
+Displacement|Fast, strong candles that leave gaps. Shows institutional intent.
+Failed Breakout|Price breaks a level then closes back inside. A trap.
+Market Reversal|The trend changes direction after a structure shift.
+Trend Continuation|Price pulls back, then resumes the trend with a BOS.`},
+{t:'Liquidity Concepts',s:'EURUSD',o:'Liquidity is where stop orders and pending orders cluster. Price is drawn to it, so smart money often sweeps a pool before the real move.',
+g:{c:[30,40,54,44,50,53,48,57,50,38,28,34,22,30,26,40,52,60],l:[[55,2,8,'Equal highs','#f87171']],z:[[9,14,22,34,'#9ca3af','Range']],a:[['#a78bfa',[10,25,12,30,14,35,16,42]]],b:[[2,54,11,'u'],[5,53,11,'u'],[2,54,15,'u'],[2,54,1,'u','BSL'],[7,57,6,'u'],[7,57,7,'u'],[7,57,20,'u'],[7,57,4,'u'],[12,22,2,'d','SSL'],[12,22,16,'d'],[12,22,12,'d','EQL'],[14,26,12,'d'],[14,26,14,'d'],[5,53,13,'u'],[4.5,46,19,'d','IDM'],[10,34,9,'d'],[3.5,54,10,'d'],[1,40,3,'d'],[16.5,52,8,'u'],[13,28,5,'d'],[14,35,17,'u'],[11,34,18,'u']]},
+k:`Buy-Side Liquidity (BSL)|Buy stops and stop losses resting above highs.
+Sell-Side Liquidity (SSL)|Sell stops and stop losses resting below lows.
+Internal Liquidity|Liquidity inside the current range, such as small highs and lows.
+External Liquidity|Liquidity at the range high or low, outside the range.
+Liquidity Pools|Clusters of orders that price is drawn to.
+Liquidity Sweep|Price wicks through a pool, then reverses.
+Liquidity Grab|A quick spike that takes stops, then snaps back.
+Liquidity Raid|A deliberate run on a pool, often at a session open.
+Liquidity Void|A fast one-sided move with little trading. Price often returns.
+Resting Liquidity|Orders waiting untouched at obvious levels.
+Equal Highs (EQH)|Two or more highs at the same level, with stops above.
+Equal Lows (EQL)|Two or more lows at the same level, with stops below.
+Relative Equal Highs|Highs that are close but not identical.
+Relative Equal Lows|Lows that are close but not identical.
+Swing High Liquidity|Stops sitting above a swing high.
+Swing Low Liquidity|Stops sitting below a swing low.
+Trendline Liquidity|Stops clustered along a trendline.
+Range Liquidity|Stops above and below a consolidation.
+Inducement (IDM)|A minor high or low that tempts early entries before the real move.
+Stop Hunt|A move designed to trigger stop losses.`},
+{t:'Order Blocks (OB)',s:'GBPUSD',o:'An order block is the last opposite candle before a strong move. Institutions leave unfilled orders there, so price often reacts when it returns.',
+g:{c:[40,44,38,33,52,64,72,66,52,38,52,66,78,70,60,50,56],z:[[3,9,32,40,'#22c55e','Bullish OB'],[12,16,76,82,'#f87171','Bearish OB']],b:[[3,33,1,'d'],[3,33,3,'d'],[3,33,13,'d'],[3.5,40,5,'u'],[12,78,2,'u'],[12,78,7,'u'],[9,38,6,'d','Mit.'],[9,38,15,'d'],[6,72,11,'u']]},
+k:`Bullish Order Block|The last down candle before a strong up move. A demand area.
+Bearish Order Block|The last up candle before a strong down move. A supply area.
+Valid Order Block|Caused displacement, took liquidity and left a gap.
+Invalid Order Block|Price closed through it with no reaction.
+Refined Order Block|A smaller zone inside the block for a tighter stop.
+Mitigated Order Block|Price has returned to it. Usually used up.
+Unmitigated Order Block|Price has not revisited it. Still fresh.
+Breaker Block|A failed order block that flips role after a sweep and break.
+Mitigation Block|A failed block after a structure shift, where price returns to balance losing positions.
+Rejection Block|A zone defined by long wicks showing rejection.
+Propulsion Block|An order block inside another that pushes price on.
+Vacuum Block|A zone created by a gap that price returns to fill.
+Protected Order Block|A block left untouched by pullbacks.
+Order Block Invalidation|A candle body closes beyond the block.
+Order Block Mitigation|Price taps back into the block.`},
+{t:'Fair Value Gaps & Imbalances',s:'EURUSD',o:'A fair value gap is a 3-candle pattern where the wicks of candles 1 and 3 do not overlap. It shows one-sided buying or selling that price often revisits.',
+g:{c:[30,34,32,37,55,62,60,66,70,58,44,40,46,50],z:[[3,8,40,54,'#60a5fa','Bull FVG'],[9,13,44,54,'#f87171','Bear FVG']],l:[[47,3,8,'CE 50%','#f5c542']],b:[[4,54,1,'u','FVG'],[4,54,2,'u'],[4,54,9,'u'],[11,54,3,'u'],[6,47,12,'d'],[4,44,8,'d'],[3,38,6,'d'],[5,60,7,'u']]},
+k:`Fair Value Gap (FVG)|A gap between the wicks of candles 1 and 3. Price often returns to fill it.
+Bullish FVG|A gap left by an up move. Acts as support when retested.
+Bearish FVG|A gap left by a down move. Acts as resistance when retested.
+Inverse Fair Value Gap (IFVG)|A gap that price closes through, flipping its role.
+Balanced Price Range (BPR)|An overlap of a bullish and bearish FVG. A strong reaction area.
+Volume Imbalance|A gap between candle bodies with wicks overlapping.
+Price Imbalance|Unbalanced buying or selling shown by gaps in delivery.
+Liquidity Void|A large run of one-sided candles with no retracement.
+Displacement FVG|A gap created by a strong displacement move.
+FVG Mitigation|Price returns to fill the gap.
+FVG Invalidation|A candle closes fully through the gap.
+Consequent Encroachment (CE)|The 50% midpoint of a gap. Often used as the entry.
+Breaker FVG|A gap formed inside a breaker block.`},
+{t:'Supply & Demand',s:'GBPUSD',o:'Supply and demand zones are areas where large orders caused a sharp move. Fresh zones react most strongly, and each retest weakens them.',
+g:{c:[40,40.5,39.5,40,56,70,68,70,69.5,70,56,42,38,44,52,60],z:[[0,3,37,43,'#22c55e','Demand'],[6,9,66,73,'#f87171','Supply']],b:[[7.5,73,1,'u'],[7.5,73,3,'u'],[7.5,73,9,'u','RBD'],[7.5,66,15,'d'],[1.5,37,2,'d'],[1.5,37,4,'d'],[1.5,43,16,'u'],[12,38,6,'d'],[12,38,13,'d'],[4.5,56,7,'u','RBR']]},
+k:`Supply Zone|An area where selling pushed price down. Look to sell on a return.
+Demand Zone|An area where buying pushed price up. Look to buy on a return.
+Fresh Supply|A supply zone price has not revisited.
+Fresh Demand|A demand zone price has not revisited.
+Tested Supply|A supply zone price has returned to. Weaker each time.
+Tested Demand|A demand zone price has returned to. Weaker each time.
+Rally-Base-Rally (RBR)|Up move, pause, up move. A continuation demand zone.
+Drop-Base-Drop (DBD)|Down move, pause, down move. A continuation supply zone.
+Rally-Base-Drop (RBD)|Up move, pause, down move. A reversal supply zone.
+Drop-Base-Rally (DBR)|Down move, pause, up move. A reversal demand zone.
+Supply Flip|Broken supply that becomes demand.
+Demand Flip|Broken demand that becomes supply.
+Zone Mitigation|Price returns and uses up the zone's orders.
+Zone Invalidation|Price closes through the zone.
+Institutional Supply|A supply zone made by large-order selling.
+Institutional Demand|A demand zone made by large-order buying.`},
+{t:'Premium, Discount & Equilibrium',s:'XAUUSD',o:'Split any dealing range in half. Above 50% is premium (expensive, look to sell), below is discount (cheap, look to buy). Trade in the direction of structure.',
+g:{c:[22,35,50,65,78,70,60,52,45,38,30,26,40,55,68],z:[[0,14,50,80,'#f87171','Premium'],[0,14,20,50,'#22c55e','Discount'],[9,14,32.6,42.9,'#a78bfa','OTE']],l:[[50,0,14,'EQ 50%','#f5c542'],[42.9,9,14,'61.8%','#a78bfa'],[37.7,9,14,'70.5%','#a78bfa'],[32.6,9,14,'79%','#a78bfa'],[95,0,14,'Extension','#60a5fa']],b:[[7,70,1,'u'],[7,28,2,'d'],[1,50,3,'u'],[1,50,8,'u'],[4,80,4,'u'],[11.5,43,5,'u'],[10,43,9,'u'],[10,37.7,10,'d'],[11,32.6,11,'d'],[3,66,6,'u'],[6,95,7,'u'],[12,77,12,'u'],[12,24,13,'d']]},
+k:`Premium Zone|The upper half of a range. Sell here in bearish structure.
+Discount Zone|The lower half of a range. Buy here in bullish structure.
+Equilibrium (EQ)|The 50% midpoint of the range.
+Dealing Range|The swing high to swing low you are trading inside.
+Optimal Trade Entry (OTE)|The 62% to 79% retracement zone, with 70.5% as the sweet spot.
+Fibonacci Retracement|Fib levels drawn from swing low to high to find pullback entries.
+Fibonacci Extension|Fib levels projected beyond the swing to find targets.
+50% Retracement|The equilibrium of the swing.
+61.8% Retracement|The golden-ratio pullback level.
+70.5% Retracement|The midpoint of the OTE zone.
+79% Retracement|The deep end of OTE. Beyond it the idea weakens.
+Premium Array|Premium PD arrays such as bearish OB, FVG and supply.
+Discount Array|Discount PD arrays such as bullish OB, FVG and demand.`},
+{t:'Inducement & Market Manipulation',s:'EURUSD',o:'Smart money often fakes a move to grab liquidity before the real one. Accumulate, manipulate, distribute: learn this cycle and you stop being the liquidity.',
+g:{c:[50,51,49,50,51,50,42,36,48,60,72,84],z:[[0,5,46,55,'#9ca3af','Accumulation'],[6,7,30,50,'#f87171','Manipulation'],[8,11,48,90,'#22c55e','Distribution']],b:[[2,55,9,'u'],[6.5,36,10,'d'],[10,84,11,'u'],[6.5,36,7,'d','Judas'],[7,34,4,'d'],[7,34,6,'d'],[5.5,52,1,'u','IDM'],[5.5,52,2,'u'],[5.5,52,12,'u'],[2,47,3,'d'],[7.5,34,5,'d'],[7.5,34,13,'d'],[9,60,8,'u','PO3']]},
+k:`Inducement (IDM)|A minor level that tempts early entries before the real move.
+Liquidity Inducement|Price baits traders into a move, then takes their stops.
+Retail Liquidity|Stops and entries placed at obvious levels by retail traders.
+Stop-Loss Hunting|A move designed to trigger stop losses.
+False Breakout|A break of a level that fails and reverses.
+Turtle Soup|Trading the failure of a break of a prior high or low.
+Judas Swing|A false move at the open that reverses into the real direction.
+Power of Three (PO3)|Accumulation, manipulation, distribution. The 3 phases of a candle or day.
+Accumulation|Quiet build-up of positions, usually in a range.
+Manipulation|The fake move that grabs liquidity.
+Distribution|The real move that delivers price to its target.
+Liquidity Engineering|Building and then taking liquidity on purpose.
+Smart Money Traps|Fake breakouts that trap retail traders on the wrong side.`},
+{t:'Trading Sessions & Time Concepts',s:'GBPUSD',o:'Price moves differently in each session. Asia builds the range, London usually sweeps it and sets the day, New York continues or reverses. Times below are New York time.',
+g:{c:[50,51,50,52,51,50,44,40,46,60,66,64,70,62,58,52],z:[[0,5,0,100,'#9ca3af','Asian'],[6,10,0,100,'#60a5fa','London'],[11,15,0,100,'#f59e0b','New York']],b:[[2,56,1,'u'],[9.2,62,2,'u'],[13.5,52,3,'d'],[7.3,48,4,'u','KZ'],[12,75,5,'u','KZ'],[2,56,6,'u','Range'],[6,50,7,'d','Open'],[11,66,8,'d','Open'],[10,68,9,'u'],[9,60,10,'d'],[9,60,11,'d','SB'],[7,40,12,'d'],[0,50,13,'d'],[0,50,14,'d'],[0,50,15,'d'],[0,50,16,'d'],[8,38,18,'d'],[12,72,17,'u'],[6.5,44,19,'d'],[11,66,20,'d'],[14.5,60,21,'u']]},
+k:`Asian Session|About 7pm to 2am. Quiet, builds the range.
+London Session|About 2am to 11am. Often sets the high or low of the day.
+New York Session|About 7am to 4pm. Big volume and news.
+London Kill Zone|2am to 5am. High-probability window for setups.
+New York Kill Zone|7am to 10am. High-probability window for setups.
+Asian Range|The high and low of Asia. London often sweeps one side.
+London Open|The start of London trading, when sweeps are common.
+New York Open|The start of New York trading, often 8:30am with news.
+London Close|Around 10am to 12pm. Moves often fade or reverse.
+ICT Macros|Short windows each hour when algorithms are most active.
+Silver Bullet|A 1-hour setup at 3-4am, 10-11am or 2-3pm using an FVG.
+Judas Swing|The fake move at the session open before the real direction.
+Midnight Open|The price at 12am New York time. A daily reference.
+True Day Open|The open at 12am New York time. Buy below it, sell above it.
+Daily Open|The open of the daily candle.
+Weekly Open|The open of the weekly candle.
+Session High|The highest price of a session.
+Session Low|The lowest price of a session.
+Opening Range|The first part of a session's range after its open.
+New York AM Session|About 7am to 12pm. The main trading window.
+New York PM Session|About 12pm to 4pm. Slower, often retraces.`},
+{t:'Higher Timeframe Analysis',s:'EURUSD',o:'Higher timeframes decide direction, lower timeframes decide entry. Start at monthly and weekly, then work down to your entry chart.',
+g:{c:[50,58,64,60,66,72,66,60,54,58,64,70],z:[[0,5,40,74,'#60a5fa','Daily range']],l:[[92,0,11,'PMH','#f87171'],[82,0,11,'PWH','#f87171'],[74,0,11,'PDH','#f87171'],[56,0,11,'Daily open','#f5c542'],[40,0,11,'PDL','#22c55e'],[30,0,11,'PWL','#22c55e'],[20,0,11,'PML','#22c55e']],b:[[11,92,13,'u'],[11,82,11,'u'],[11,74,9,'u'],[11,40,10,'d'],[11,30,12,'d'],[11,20,14,'d'],[2,74,6,'u'],[1,92,1,'u','M'],[2,92,2,'u','W'],[3,92,3,'u','D'],[6,92,4,'u'],[7,92,5,'u']]},
+k:`Monthly Bias|The likely direction on the monthly chart.
+Weekly Bias|The likely direction on the weekly chart.
+Daily Bias|The likely direction for today.
+Top-Down Analysis|Analysing from the highest to the lowest timeframe.
+Higher-Timeframe Alignment|Several timeframes agreeing on direction.
+Daily Range|The high-to-low range of the day.
+Weekly Range|The high-to-low range of the week.
+Monthly Range|The high-to-low range of the month.
+Previous Day High (PDH)|Yesterday's high. A key liquidity target.
+Previous Day Low (PDL)|Yesterday's low. A key liquidity target.
+Previous Week High (PWH)|Last week's high.
+Previous Week Low (PWL)|Last week's low.
+Previous Month High (PMH)|Last month's high.
+Previous Month Low (PML)|Last month's low.
+Daily Narrative|Your story for what price will do today and why.
+Weekly Narrative|Your story for the week.
+Monthly Narrative|Your story for the month.`},
+{t:'ICT Advanced Concepts & Models',s:'GBPUSD',o:'ICT models combine liquidity, structure and time into repeatable entries. A common pattern: sweep liquidity, shift structure, then enter on the pullback into a gap or OTE.',
+g:{c:[60,66,70,64,56,48,40,34,44,54,62,56,50,60,74],l:[[38,3,14,'Old low (SSL)','#f87171'],[62,3,14,'MSS level','#60a5fa']],b:[[7,34,5,'d'],[7,34,6,'d'],[7,34,10,'d'],[6,44,8,'d'],[10,62,1,'u','PO3'],[12,48,2,'d','OTE'],[12,48,3,'d'],[12,52,4,'u','SB'],[14,74,12,'u']]},
+k:`Power of Three (PO3)|Accumulation, manipulation, distribution.
+Optimal Trade Entry (OTE)|Entry in the 62% to 79% retracement.
+Unicorn Model|A breaker block overlapping a fair value gap.
+Silver Bullet Model|An FVG entry inside a set 1-hour window.
+ICT 2022 Mentorship Model|Sweep liquidity, shift structure, enter on the FVG or OB.
+Turtle Soup Model|Trading the reversal after a prior high or low is swept.
+SMT Divergence|Correlated pairs disagree at a high or low. Signals a reversal.
+ICT Judas Swing|The false move at the session open.
+ICT Venom Model|A model built on the New York open range and its sweep.
+Market Maker Buy Model (MMBM)|Price falls to a low, sweeps it, then rallies.
+Market Maker Sell Model (MMSM)|Price rises to a high, sweeps it, then falls.
+One-Shot-One-Kill|One high-quality setup per day or week, then stop.
+Opening Range Gap (ORG)|The gap between the previous close and the new session open.
+New Week Opening Gap (NWOG)|The gap between Friday's close and Sunday's open.
+New Day Opening Gap (NDOG)|The gap between the previous day's close and the new day's open.
+Weekly Range Profiles|Common shapes the week's range takes.
+Daily Range Profiles|Common shapes the day's range takes.`},
+{t:'Fibonacci & Harmonic Concepts',s:'XAUUSD',o:'Fibonacci levels mark where pullbacks often end. Use them with structure and zones. A level alone is not a reason to trade.',
+g:{c:[20,30,45,60,52,44,35,48,60,70,75],a:[['#818cf8',[0,20,3,60,6,35,10,75]]],z:[[5,8,28,35.3,'#a78bfa','OTE']],l:[[40,3,10,'50%','#f5c542'],[35.3,3,10,'61.8%','#a78bfa'],[31.8,3,10,'70.5%','#a78bfa'],[28.4,3,10,'79%','#a78bfa'],[90,6,10,'Extension','#60a5fa']],b:[[4,48,1,'u'],[6,92,2,'u'],[10,75,3,'u'],[4,40,5,'d'],[4,35.3,6,'d'],[4,31.8,7,'d'],[4,28.4,8,'d'],[7,32,4,'d'],[6,35,9,'d'],[10,75,10,'u'],[6,35,13,'d']]},
+k:`Fibonacci Retracement|Levels that show how deep a pullback may go.
+Fibonacci Extension|Levels projected beyond the swing, used as targets.
+Fibonacci Expansion|Levels measuring a move relative to a prior swing, used as targets.
+Optimal Trade Entry (OTE)|The 62% to 79% retracement zone.
+50% Level|The equilibrium of the swing.
+61.8% Level|The golden-ratio level.
+70.5% Level|The middle of the OTE zone.
+79% Level|The deep end of OTE.
+AB=CD Pattern|Two equal legs (AB and CD) separated by a retracement (BC).
+Bullish AB=CD|Down, up, down, up. Buy at D.
+Bearish AB=CD|Up, down, up, down. Sell at D.
+Harmonic Patterns|Fib-based patterns such as Gartley, Bat and Butterfly.
+Fibonacci Confluence|Several fib levels, or a fib and a zone, at one price.`},
+{t:'SMT & Intermarket Analysis',s:'EURUSD',o:'Compare correlated pairs. When one makes a new high and the other fails to, it is a warning that the move lacks support.',
+g:{n:16,a:[['#60a5fa',[0,20,3,45,6,30,9,58,12,40,15,28]],['#f87171',[0,20,3,45,6,30,9,40,12,38,15,34]]],b:[[9,58,3,'u','Bear SMT'],[9,58,1,'u'],[15,28,2,'d','Bull SMT'],[4,45,4,'u'],[9,40,8,'d'],[9,58,7,'u'],[1,20,6,'d'],[12,40,5,'u'],[13,88,9,'u'],[14,92,10,'u']]},
+k:`Smart Money Technique (SMT) Divergence|Correlated pairs disagree at a high or low.
+Bullish SMT Divergence|One pair makes a lower low and the other does not. Bullish.
+Bearish SMT Divergence|One pair makes a higher high and the other does not. Bearish.
+Correlated Pair Analysis|Comparing pairs that tend to move together, such as EURUSD and GBPUSD.
+Inverse Correlation|Pairs that tend to move opposite, such as EURUSD and USDCHF.
+Positive Correlation|Pairs that tend to move together.
+Relative Strength|A pair or currency holding up better than others.
+Relative Weakness|A pair or currency falling more than others.
+Intermarket Divergence|Related markets such as USD index and pairs disagree.
+Index Divergence|Related indices disagree at a high or low.`},
+{t:'Risk Management & Trade Execution',s:'EURUSD',o:'Risk management keeps you in the game. Decide your stop, target and size before you enter, and never risk more than your plan allows.',
+g:{c:[46,50,48,52,50,56,66,72,80],z:[[3,8,44,52,'#f87171','Risk','b'],[3,8,52,76,'#22c55e','Reward (1:3)']],l:[[52,3,8,'Entry'],[44,3,8,'SL','#f87171'],[76,3,8,'TP','#22c55e']],b:[[8,76,1,'u'],[8,76,4,'u'],[4,44,3,'d'],[4,44,10,'d'],[4,48,2,'d'],[4,48,7,'d'],[6,52,5,'d'],[7,66,6,'u'],[3,52,11,'u'],[5,60,12,'u'],[3,56,13,'u']]},
+k:`Risk-to-Reward Ratio (RR)|Potential profit divided by potential loss. Aim for 1:3 or better.
+Position Sizing|The lot size that keeps your loss within your risk %.
+Stop Loss (SL)|The price where the trade is closed at a loss.
+Take Profit (TP)|The price where the trade is closed at a profit.
+Break-Even|Moving the stop to your entry so the trade cannot lose.
+Partial Profit|Closing part of the position to lock in gains.
+Risk Percentage|The share of your balance risked per trade, usually 1%.
+Maximum Daily Loss|The loss at which you stop trading for the day.
+Maximum Drawdown|The biggest fall from a peak in your balance.
+Trade Invalidation|The price that proves your idea wrong.
+Entry Confirmation|The signal you wait for before entering.
+Trade Management|What you do after entry: stops, partials, exits.
+Execution Timing|Entering at the right time, such as in a kill zone.
+Trade Journaling|Recording every trade to learn from it.
+Risk of Ruin|The chance of losing your account.
+Maximum Open Positions|The most trades you allow at once.
+Daily Trade Limit|The most trades you allow per day.
+No-Trade Conditions|Situations you skip: news, no bias, outside your session.`},
+{t:'Candlestick & Price Delivery Concepts',s:'GBPUSD',o:'Candles show how price is delivered. Strong, one-sided candles show intent. Long wicks show rejection.',
+g:{c:[[60,68,52,60],[56,60,40,58],[55,58,54,57],[58,59,48,50],[50,56,49,55],[55,61,54,60],[60,66,59,65],[65,66,59,60],[60,61,54,55],[55,56,49,50],[50,52,48,50],[50,52,49,51],[51,53,49,50],[50,76,49,74],[74,77,72,75]],b:[[0,68,5,'u','Doji'],[1,60,2,'u'],[1,60,4,'u','Pin'],[1,40,9,'d'],[3,59,3,'u','Engulf'],[6,66,10,'u'],[8,54,11,'d'],[11,52,8,'u'],[11,48,15,'d'],[5,56,14,'d'],[13,76,1,'u','Disp.'],[13,76,6,'u'],[13,76,7,'u'],[14,77,12,'u']]},
+k:`Displacement Candle|A large, fast candle that leaves a gap.
+Rejection Candle|A candle with a long wick showing price was pushed back.
+Engulfing Candle|A candle whose body covers the previous candle's body.
+Pin Bar|A candle with a small body and a long wick.
+Doji|Open and close are almost equal. Shows indecision.
+Momentum Candle|A strong candle with a large body and small wicks.
+Expansion Candle|A candle larger than recent candles.
+Compression|Small candles in a tight range, before expansion.
+Wick Rejection|A long wick at a level showing it held.
+Consecutive Bullish Candles|A run of up candles showing strong buying.
+Consecutive Bearish Candles|A run of down candles showing strong selling.
+Price Delivery|How price moves from one level to another.
+Algorithmic Price Delivery|Price moving to targets in a set, repeatable way.
+Efficient Price Delivery|Smooth movement with few gaps.
+Inefficient Price Delivery|Choppy movement with gaps price returns to fill.`},
+{t:'News & Fundamental Analysis',s:'XAUUSD',o:'News causes sudden spikes and fake moves. Know the calendar, avoid entries around high-impact releases, and let the first spike pass before you trade.',
+g:{c:[50,51,50,51,50,50.5,64,40,56,60,64,66],z:[[6,7,30,72,'#f59e0b','News spike']],b:[[6.5,72,1,'u'],[6.5,30,16,'d'],[7,40,15,'d'],[11,66,17,'u']]},
+k:`High-Impact News|Releases that move markets hard, such as NFP, CPI and rate decisions.
+Medium-Impact News|Releases that move price moderately.
+Low-Impact News|Releases that rarely move price.
+Economic Calendar|A schedule of releases with forecasts. See the News tab.
+Interest Rate Decisions|A central bank sets rates. Higher rates usually strengthen a currency.
+CPI|Consumer inflation. Higher than forecast usually lifts the currency.
+PPI|Producer inflation. An early signal for CPI.
+NFP|US Non-Farm Payrolls, released monthly. Moves USD and gold.
+FOMC|The US Fed rate meeting and statement.
+GDP|Total economic growth. Stronger usually lifts the currency.
+Unemployment Rate|Lower is stronger for the currency.
+Retail Sales|Consumer spending. Higher usually lifts the currency.
+PMI|A survey of business activity. Above 50 means growth.
+Central Bank Speeches|Tone moves price: hawkish lifts, dovish weakens.
+News-Induced Liquidity|Stops get hit by sudden spikes around releases.
+News Volatility|Wide spreads and fast moves around news.
+Fundamental Bias|Direction based on economics, not just charts.`}];
+const PX={EURUSD:[1.0700,.00045,5],GBPUSD:[1.2600,.0006,5],XAUUSD:[2320,1.2,2]},TF=['H4','H1','M15'];
+function dg(d,pair,tf){
+  const W=360,H=250,L=14,R=48,T=26,B=14,N=(d.c||{length:d.n||2}).length,K=(d.c&&!Array.isArray(d.c[0]))?3:1,S=(W-L-R)/Math.max(1,N-1),
+  X=i=>L+i*S,Y=v=>H-B-v/100*(H-T-B),pp=PX[pair],f=v=>(pp[0]+v*pp[1]).toFixed(pp[2]),rn=i=>((i*9301+49297)%233280)/233280;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" style="margin:8px 0;border-radius:10px;display:block"><rect width="'+W+'" height="'+H+'" rx="10" fill="#0c1730"/>';
+  s+='<text x="'+L+'" y="16" font-size="10" font-weight="700" fill="#9fb3d9">'+pair.slice(0,3)+'/'+pair.slice(3)+' · '+tf+'</text>';
+  [20,40,60,80].forEach(v=>s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#1b2a47"/><text x="'+(W-4)+'" y="'+(Y(v)+3)+'" font-size="8" text-anchor="end" fill="#6f82a6">'+f(v)+'</text>');
+  const pill=(x,y,t,c)=>{const w=t.length*5.2+10;x=Math.min(W-R-w/2+8,Math.max(w/2+4,x));return'<rect x="'+(x-w/2)+'" y="'+(y-10)+'" width="'+w+'" height="14" rx="7" fill="'+c+'"/><text x="'+x+'" y="'+y+'" font-size="9" font-weight="700" text-anchor="middle" fill="#fff">'+t+'</text>'};
+  (d.z||[]).forEach(z=>s+='<rect x="'+(X(z[0])-S/2)+'" y="'+Y(z[3])+'" width="'+(X(z[1])-X(z[0])+S)+'" height="'+(Y(z[2])-Y(z[3]))+'" fill="'+z[4]+'" fill-opacity=".2" stroke="'+z[4]+'" stroke-opacity=".8"/>'+pill(X(z[0])-S/2+z[5].length*2.6+8,z[6]==='b'?Y(z[2])+12:Math.max(Y(z[3])-3,34),z[5],z[4]));
+  (d.l||[]).forEach(l=>{const c=l[4]||'#f5c542',y=Y(l[0]),x2=l[2]>=N-1?W-R:X(l[2]);s+='<line x1="'+X(l[1])+'" x2="'+x2+'" y1="'+y+'" y2="'+y+'" stroke="'+c+'" stroke-dasharray="4 3"/><text x="'+(X(l[1])+4)+'" y="'+(y-3)+'" font-size="9" font-weight="700" fill="'+c+'">'+l[3]+'</text><rect x="'+(W-R+1)+'" y="'+(y-6)+'" width="46" height="12" rx="2" fill="'+c+'"/><text x="'+(W-R+24)+'" y="'+(y+3)+'" font-size="8" font-weight="700" text-anchor="middle" fill="#0c1730">'+f(l[0])+'</text>'});
+  const cs=[];let p=null;
+  (d.c||[]).forEach((v,i)=>{if(Array.isArray(v)){cs.push({x:X(i),a:v});p=v[3];return}
+    if(i===0){cs.push({x:X(0),a:[v-4,v+2,v-6,v]});p=v;return}
+    for(let j=0;j<K;j++){const t=(j+1)/K,c2=j===K-1?v:p+(v-p)*t+(rn(i*7+j)-.5)*3.4,o=j===0?p:cs[cs.length-1].a[3];
+      cs.push({x:X(i-1)+S*t,a:[o,Math.max(o,c2)+.8+rn(i*3+j)*2.2,Math.min(o,c2)-.8-rn(i*5+j)*2.2,c2]})}
+    p=v});
+  const cw=Math.min(16,S/K*.62);
+  cs.forEach(c=>{const a=c.a,col=a[3]>=a[0]?'#26a69a':'#ef5350';s+='<line x1="'+c.x+'" x2="'+c.x+'" y1="'+Y(a[1])+'" y2="'+Y(a[2])+'" stroke="'+col+'"/><rect x="'+(c.x-cw/2)+'" y="'+Y(Math.max(a[0],a[3]))+'" width="'+cw+'" height="'+Math.max(1.5,Math.abs(Y(a[0])-Y(a[3])))+'" fill="'+col+'"/>'});
+  (d.a||[]).forEach(a=>{let q='';for(let i=0;i<a[1].length;i+=2)q+=X(a[1][i])+','+Y(a[1][i+1])+' ';s+='<polyline points="'+q+'" fill="none" stroke="'+a[0]+'" stroke-width="2.2"/>'});
+  (d.t||[]).forEach(t=>s+=pill(X(t[0]),Y(t[1]),t[2],t[3]&&t[3][0]==='#'?t[3]:'#2563eb'));
+  const st={};
+  (d.b||[]).forEach(m=>{const k=Math.round(m[0])+m[3],c=st[k]=(st[k]||0)+1,off=14+(c-1)*16,px=X(m[0]),py=Y(m[1]),by=Math.min(H-10,Math.max(30,m[3]==='u'?py-off:py+off));
+    s+='<line x1="'+px+'" y1="'+py+'" x2="'+px+'" y2="'+by+'" stroke="#8fa8d8" stroke-width=".8"/><circle cx="'+px+'" cy="'+py+'" r="2" fill="#fff"/><circle cx="'+px+'" cy="'+by+'" r="7.5" fill="#2563eb" stroke="#0c1730"/><text x="'+px+'" y="'+(by+3)+'" font-size="8.5" font-weight="700" text-anchor="middle" fill="#fff">'+m[2]+'</text>'
+    +(m[4]?'<text x="'+(px+10)+'" y="'+(by+3)+'" font-size="9" font-weight="700" fill="#cfe0ff">'+m[4]+'</text>':'')});
+  return s+'</svg>'}
+function buildSmc(){$('smcList').innerHTML=SMC.map((c,i)=>{const K=c.k.split('\n').map(x=>x.split('|')),on=new Set((c.g.b||[]).map(m=>m[2]));
+  return'<details class="card"><summary>'+(i+1)+'. '+c.t+' <span style="color:var(--mut);font-weight:400">('+K.length+' · '+on.size+' on chart)</span></summary><p style="line-height:1.55">'+c.o+'</p>'+'<img class="hero" src="smc/'+(i+1)+'.jpg" alt="" onerror="this.remove()">'+dg(c.g,c.s,TF[i%3])
+   +'<a class="lk" style="display:block;margin:8px 0" href="https://www.tradingview.com/chart/?symbol=FX%3A'+c.s+'" target="_blank" rel="noopener">Find this on a live '+c.s.slice(0,3)+'/'+c.s.slice(3)+' chart</a>'
+   +K.map((x,n)=>'<div class="res" style="display:block" data-s="'+esc((x[0]+' '+x[1]).toLowerCase())+'"><b><span class="nb'+(on.has(n+1)?' on':'')+'">'+(n+1)+'</span>'+esc(x[0])+(on.has(n+1)?'':'<span style="font-weight:400;color:var(--mut)"> · idea, no chart shape</span>')+'</b><div style="font-size:13px;color:var(--mut);margin-top:2px;padding-left:28px">'+esc(x[1])+'</div></div>').join('')+'</details>'}).join('')}
+function smcFind(){const q=$('smcQ').value.toLowerCase().trim();document.querySelectorAll('#smcList details').forEach(d=>{let any=false;
+  d.querySelectorAll('.res').forEach(r=>{const m=!q||r.dataset.s.includes(q);r.style.display=m?'block':'none';if(m)any=true});d.style.display=any?'':'none';if(q&&any)d.open=true})}
 const POST=[['Close & Secure Trade','Confirm the position is fully closed and check the final result'],['Record Trade Result','Document profit/loss, pips, lot size and actual RR achieved'],['Capture Screenshots','Save before-entry, entry and exit chart screenshots'],['Review Execution','Did I follow my trading plan and entry confirmation?'],['Check Risk Management','Was my SL, position size and risk within limits?'],['Identify Mistakes','Record any emotional decisions, early entries, FOMO or rule violations'],['Evaluate Setup','Did the trade meet CHOKMAH\'s entry criteria?'],['Record Lessons','Write down one key lesson from the trade'],['Update Trading Journal','Update win rate, total RR, equity and performance statistics'],['Reset Emotionally','Detach from the outcome. No revenge trading or immediate recovery trades'],['Prepare for Next Opportunity','Return to market scanning only when mentally ready']];
 const MIS=['FOMO','Early entry','Revenge trade','Moved SL','Oversized','Broke rules','Emotional'];let lastPo='';
 function buildPo(){$('poList').innerHTML=POST.map((x,i)=>'<label class="chk"><input type="checkbox" class="pc" onchange="updPo()"><div><b>'+(i+1)+'. '+x[0]+'</b><span>'+x[1]+'</span></div></label>').join('');
   $('poMis').innerHTML=MIS.map(m=>'<a onclick="this.classList.toggle(\'on\')">'+m+'</a>').join('')}
 function poTrade(){return S.trades.find(x=>String(x.id)===$('poSel').value)}
-function clearPo(){document.querySelectorAll('.pc').forEach(c=>c.checked=false);document.querySelectorAll('#poMis a').forEach(a=>a.classList.remove('on'));$('poLes').value='';const t=poTrade();$('poRisk').value=(t&&t.risk)||''}
+function clearPo(){document.querySelectorAll('.pc').forEach(c=>c.checked=false);document.querySelectorAll('#poMis a').forEach(a=>a.classList.remove('on'));$('poLes').value='';$('poEmo').value='';const t=poTrade();$('poRisk').value=(t&&t.risk)||''}
 function poSel(){lastPo=$('poSel').value;clearPo();updPo()}
 function renderPo(){const p=S.trades.filter(x=>!x.rv).sort((a,b)=>b.id-a.id),cur=$('poSel').value;
   $('poEmpty').classList.toggle('hide',!!p.length);$('poBox').classList.toggle('hide',!p.length);
@@ -349,7 +737,7 @@ function updPo(){const t=S&&poTrade();if(!t)return;const c=document.querySelecto
 function doneReview(){const t=poTrade();if(!t)return;const c=document.querySelectorAll('.pc:checked').length,les=$('poLes').value.trim(),risk=+$('poRisk').value;
   if($('rtStrict').checked&&!(c===11&&les)){$('poErr').textContent='Tick all 11 steps and write your lesson first.';return}
   $('poErr').textContent='';t.risk=risk>0?risk:null;t.r=risk>0?Math.round(t.pnl/risk*100)/100:null;
-  t.mis=[...document.querySelectorAll('#poMis a.on')].map(a=>a.textContent);t.les=les;t.po=c;t.rv=true;save();clearPo();render()}
+  t.mis=[...document.querySelectorAll('#poMis a.on')].map(a=>a.textContent);t.les=les;t.emoA=$('poEmo').value;t.po=c;t.rv=true;save();clearPo();render()}
 const ROUT=[['Analysis',[['Market Bias','Establish bullish or bearish direction (Daily, H4, H1)'],['Market Structure','Identify HH, HL, LH, LL, BOS and CHOCH/MSS'],['Supply & Demand','Identify valid trading zones and POIs'],['Liquidity','Identify BSL, SSL and liquidity sweep']]],
 ['Entry',[['Entry Confirmation','Wait for LTF market shift and confirmation at the POI'],['FVG / Order Block','Identify a valid entry zone'],['Fibonacci / ABCD','Check supporting confluence where applicable']]],
 ['Risk',[['News Check','Confirm no high-impact news makes the trade unsuitable'],['Risk Management','Calculate lot size, SL and acceptable account risk'],['Risk-to-Reward','Confirm minimum 1:3 R:R'],['Invalidation','Establish exactly where the trade idea becomes invalid']]]];
@@ -357,7 +745,7 @@ const RT_N=11;let score=0;
 function buildRt(){
   $('rtList').innerHTML=ROUT.map(g=>'<div class="grp">'+g[0]+'</div>'+g[1].map(x=>'<label class="chk"><input type="checkbox" class="rc" onchange="updRt()"><div><b>'+x[0]+'</b><span>'+x[1]+'</span></div></label>').join('')).join('');
   $('rtScore').innerHTML=[1,2,3,4,5,6,7,8,9,10].map(n=>'<a onclick="setSc('+n+')">'+n+'</a>').join('')}
-function setSc(n){score=n;updRt()}
+function setSc(n){score=n;updRt();autoSave()}
 function rtCount(){return document.querySelectorAll('.rc:checked').length}
 function rtOk(){return rtCount()===RT_N&&score>0}
 function updRt(){
@@ -374,8 +762,9 @@ async function addTrade(){
   if($('rtStrict').checked&&!rtOk()){$('jErr').textContent='Finish the pre-trade routine and setup score first.';return}
   $('jErr').textContent='';
   const tid=Date.now(),ids=pend.map((d,i)=>'i'+tid+'_'+i);for(let i=0;i<pend.length;i++)await imgPut(ids[i],pend[i]);
-  S.trades.push({id:tid,img:ids,rv:false,pips:Math.round((ex-en)/PAIRS[$('jPair').value].pip*($('jDir').value==='buy'?1:-1)*10)/10,date:$('jDate').value||today(),pair:$('jPair').value,dir:$('jDir').value,lots,entry:en,exit:ex,pnl:Math.round(pnl*100)/100,note:$('jNote').value.trim(),rt:rtCount(),sc:score});
-  save();['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';resetRt();pend=[];rPend();render()}
+  const pv=[...S.trades].sort((a,b)=>b.id-a.id)[0];
+  S.trades.push({id:tid,img:ids,rv:false,ses:$('jSes').value,emo:$('jEmo').value,conf:+$('jConf').value,strat:$('jStr').value,model:$('jMod').value,rev:!!(pv&&pv.pnl<0&&pv.date===($('jDate').value||today())&&lots>pv.lots),pips:Math.round((ex-en)/PAIRS[$('jPair').value].pip*($('jDir').value==='buy'?1:-1)*10)/10,date:$('jDate').value||today(),pair:$('jPair').value,dir:$('jDir').value,lots,entry:en,exit:ex,pnl:Math.round(pnl*100)/100,note:$('jNote').value.trim(),rt:rtCount(),sc:score});
+  S.draft=null;save();['jLots','jEntry','jExit','jPnl','jNote'].forEach(i=>$(i).value='');$('jPnl').dataset.m='';resetRt();pend=[];rPend();render()}
 function delTrade(id){if(confirm('Delete this trade?')){const d=S.trades.find(x=>x.id===id);((d&&d.img)||[]).forEach(imgDel);S.trades=S.trades.filter(x=>x.id!==id);save();render()}}
 function exportCsv(){
   const r=[['date','pair','direction','lots','entry','exit','pnl','note'],...S.trades.map(x=>[x.date,x.pair,x.dir,x.lots,x.entry,x.exit,x.pnl,'"'+x.note.replace(/"/g,'""')+'"'])];
@@ -394,9 +783,9 @@ function calc(){
    '<button onclick="toJournal('+lots.toFixed(2)+','+e+')">Log this trade</button>'}
 function toJournal(l,e){$('jPair').value=$('cPair').value;$('jDir').value=$('cDir').value;$('jLots').value=l;$('jEntry').value=e;$('jPnl').dataset.m='';go('jour')}
 
-function go(v){['dash','jour','calc','news'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==v));
+function go(v){['dash','jour','calc','news','ins','smc'].forEach(k=>$('v-'+k).classList.toggle('hide',k!==v));
   document.querySelectorAll('.nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v));
-  if(v==='calc'&&S){buildFx();$('cBal').value=series().slice(-1)[0].toFixed(2);calc()}window.scrollTo(0,0)}
+  if(v==='ins'&&S)renderIns();if(v==='smc'&&!$('smcList').innerHTML)buildSmc();if(v==='calc'&&S){buildFx();$('cBal').value=series().slice(-1)[0].toFixed(2);calc()}window.scrollTo(0,0)}
 function show(){
   $('setup').classList.toggle('hide',!!S);$('app').classList.toggle('hide',!S);$('nav').classList.toggle('hide',!S);
   if(S){render();go('dash')}}
@@ -410,7 +799,7 @@ function show(){
   ['cBal','cRisk','cPair','cDir','cEntry','cSl','cRr'].forEach(i=>$(i).addEventListener('input',calc));
   if(location.search.indexOf('u=')>-1)history.replaceState(null,'',location.pathname);
   if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
-  themeInit();festApply();initNews();buildPo();$('poLes').addEventListener('input',updPo);$('poRisk').addEventListener('input',updPo);$('verTxt').textContent='v'+APP_VERSION;if(navigator.onLine)setTimeout(()=>checkUpdate(false),2500);buildRt();$('rtStrict').addEventListener('change',()=>{S.strict=$('rtStrict').checked;save();updRt()});load();show();
+  themeInit();festApply();initNews();initIns();buildPo();$('poLes').addEventListener('input',updPo);$('poRisk').addEventListener('input',updPo);$('verTxt').textContent='v'+APP_VERSION;if(navigator.onLine)setTimeout(()=>checkUpdate(false),2500);buildRt();$('rtStrict').addEventListener('change',()=>{S.strict=$('rtStrict').checked;save();updRt()});load();show();$('v-jour').addEventListener('input',autoSave);$('v-jour').addEventListener('change',autoSave);if(S&&S.draft)fillSnap(S.draft);
 })();
 </script>
 </body>
